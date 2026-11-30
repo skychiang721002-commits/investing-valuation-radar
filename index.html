@@ -86,537 +86,447 @@
 
   <!-- Top Navigation Header -->
   <header class="md:sticky md:top-0 z-30 glass-panel border-b border-slate-800/90">
-    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-3 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-      <!-- Brand -->
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
-          <i class="fa-solid fa-chart-line text-slate-950 text-base sm:text-lg font-bold"></i>
+    <div class="max-w-[1280px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <!-- Brand (Click to return Home) -->
+      <button onclick="switchLayout('home')" class="flex items-center gap-2.5 min-w-0 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0 group-hover:scale-105 transition">
+          <i class="fa-solid fa-chart-line text-slate-950 text-base font-bold"></i>
         </div>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white leading-snug">
-              Sky 的股票模型參考價 & 分析師預估價雷達
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-snug group-hover:text-cyan-300 transition">
+              Sky 股票估值雷達
             </h1>
-            <span class="px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-              免金鑰即時連線版
+            <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+              即時連線
             </span>
           </div>
-          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
-            輸入台股 / 美股代碼，即時呈現最新股價、學術多模型參考價與外資分析師預估價
+          <p class="text-[10px] sm:text-[11px] text-slate-400 leading-tight truncate">
+            現價・學術模型參考價・分析師目標價
           </p>
         </div>
-      </div>
+      </button>
 
-      <!-- View Switcher & Global Actions -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-wrap w-full lg:w-auto">
-        <!-- 2-Tab Primary Switcher (Mobile Full-Width Segmented Control) -->
-        <div class="grid grid-cols-2 sm:inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 w-full sm:w-auto gap-1">
+      <!-- Live Sync & Compact Utility Actions -->
+      <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 flex-wrap">
+        <div id="marketSyncBadgeWrap" class="flex items-center gap-1.5 bg-slate-950/90 border border-emerald-500/30 rounded-xl px-2 py-1 text-xs">
+          <span class="relative flex h-2 w-2 shrink-0">
+            <span id="marketSyncDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span id="marketSyncDotSolid" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span id="marketSyncStatusText" class="font-mono text-emerald-300 text-[10px] sm:text-[11px] font-semibold truncate max-w-[115px] sm:max-w-none">連線中...</span>
           <button
-            id="tabSplit"
-            onclick="switchLayout('split')"
-            class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+            id="btnSyncLiveQuotes"
+            onclick="syncLiveQuotes(true)"
+            class="px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-500/40 text-[10px] sm:text-[11px] font-semibold transition flex items-center gap-1 active:scale-95"
+            title="立即同步最新盤中行情"
           >
-            <i class="fa-solid fa-table-columns"></i>
-            <span class="truncate">即時查詢台</span>
+            <i class="fa-solid fa-arrows-rotate" id="syncSpinIcon"></i>
+            <span>同步</span>
           </button>
           <button
-            id="tabLeaderboard"
-            onclick="switchLayout('leaderboard')"
-            class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent"
+            id="btnToggleAutoPoll"
+            onclick="toggleAutoPoll()"
+            class="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px] font-mono transition"
+            title="切換自動輪詢"
           >
-            <i class="fa-solid fa-trophy text-amber-400"></i>
-            <span class="truncate">🏆 潛力百大榜單</span>
+            <span id="autoPollLabel">⏱️ 開 (30s)</span>
           </button>
         </div>
 
-        <!-- Live Market Status & Sync Widget (Browser-Direct Realtime + Fallback) -->
-        <div id="marketSyncBadgeWrap" class="flex items-center justify-between sm:justify-start flex-wrap gap-1.5 sm:gap-2 bg-slate-950/90 border border-emerald-500/30 rounded-xl px-2.5 py-1.5 sm:py-1 text-xs shadow-lg shadow-emerald-950/20 w-full sm:w-auto">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="relative flex h-2 w-2 shrink-0">
-              <span id="marketSyncDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span id="marketSyncDotSolid" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span id="marketSyncStatusText" class="font-mono text-emerald-300 text-[11px] font-semibold truncate">即時直連：連線中...</span>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button
-              id="btnSyncLiveQuotes"
-              onclick="syncLiveQuotes(true)"
-              class="px-2 py-1 sm:py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-500/40 text-[11px] font-semibold transition flex items-center gap-1 active:scale-95"
-              title="點擊立即由瀏覽器直連公開即時行情，同步台股／美股／港股最新盤中價、漲跌停與五大區間表現"
-            >
-              <i class="fa-solid fa-arrows-rotate" id="syncSpinIcon"></i>
-              <span>同步盤中價</span>
-            </button>
-            <button
-              id="btnToggleAutoPoll"
-              onclick="toggleAutoPoll()"
-              class="px-1.5 py-1 sm:py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-mono transition"
-              title="切換是否每 30 秒由瀏覽器直連自動背景輪詢最新盤中報價"
-            >
-              <span id="autoPollLabel">⏱️ 自動：開 (30s)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Secondary Utility Buttons -->
-        <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
-          <button onclick="openReleaseNotesModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="查看版本更新日誌與歷程">
-            <i class="fa-solid fa-code-commit text-purple-400"></i>
-            <span class="hidden sm:inline">更新日誌</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-purple-500/20 text-purple-300 font-mono font-bold">v2.15.0</span>
+        <div class="flex items-center gap-1">
+          <button onclick="switchLayout('home')" id="navHomeBtn" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="回到首頁">
+            <i class="fa-solid fa-house text-cyan-400"></i>
+            <span class="hidden sm:inline">首頁</span>
           </button>
-
-          <button onclick="openDisclaimerModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition flex items-center gap-1" title="查看免責聲明與價格同步提醒">
-            <i class="fa-solid fa-scale-balanced text-amber-400"></i>
-            <span>免責</span>
-          </button>
-
-          <button onclick="openIssueModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="查看已知問題修復與回報紀錄">
-            <i class="fa-solid fa-circle-exclamation text-amber-400"></i>
-            <span class="hidden sm:inline">Issue 記錄</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-mono font-bold">3</span>
-          </button>
-
-          <button onclick="openApiModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="選填 Gemini API Key 以啟用 Google Search 快照增強">
-            <i class="fa-solid fa-key text-amber-400"></i>
-            <span id="apiKeyStatusBtn">API 設定</span>
-          </button>
-
-          <button onclick="toggleGuideModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1">
+          <button onclick="toggleGuideModal()" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="模型原理">
             <i class="fa-solid fa-circle-question text-cyan-400"></i>
-            <span>原理</span>
           </button>
-
-          <button onclick="exportCSV()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="匯出 CSV">
-            <i class="fa-solid fa-file-csv text-emerald-400"></i>
-            <span>CSV</span>
+          <button onclick="openDisclaimerModal()" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition" title="免責聲明">
+            <i class="fa-solid fa-scale-balanced"></i>
           </button>
-
-          <a href="https://github.com/skychiang721002-commits/investing-valuation-radar" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="在 GitHub 上觀看專案">
-            <i class="fa-brands fa-github text-white text-sm"></i>
-            <span class="hidden md:inline">GitHub</span>
-          </a>
+          <button onclick="openApiModal()" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="API 設定">
+            <i class="fa-solid fa-key text-amber-400"></i>
+            <span id="apiKeyStatusBtn" class="hidden">API 設定</span>
+          </button>
+          <button onclick="openReleaseNotesModal()" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="更新日誌">
+            <i class="fa-solid fa-code-commit text-purple-400"></i>
+          </button>
         </div>
       </div>
     </div>
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-3.5 sm:py-5 space-y-3.5 sm:space-y-4 overflow-x-hidden">
+  <main class="flex-1 max-w-[1280px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 overflow-x-hidden">
 
-    <!-- REAL-TIME SYNC & DISCLAIMER BANNER (價格同步與免責說明標語) -->
-    <div class="rounded-2xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-slate-900 border border-amber-500/35 p-3.5 sm:px-4 sm:py-3 text-xs shadow-lg shadow-amber-950/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-      <div class="flex items-start gap-2.5 flex-1">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-[11px] shrink-0 border border-amber-500/40">
-          <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
-          <span>重要提醒</span>
-        </span>
-        <div class="text-slate-300 leading-relaxed text-xs">
-          <span class="text-amber-200 font-bold">【行情與估值延遲說明】</span>
-          本專案數據源自第三方公開財報與行情介面，<strong class="text-white font-semibold underline decoration-amber-400/80 underline-offset-2">各市場價格可能未即時同步或存在 15~20 分鐘法定延遲，實際成交價格請務必自行向券商或交易所即時行情查證確認</strong>。所載之<strong class="text-emerald-300">「學術多模型參考價」</strong>採用經 2023–2026 實證回測之 <strong>5 套學術同儕審查模型</strong>（Ohlson-DHS 剩餘收益、OJ 再投資盈餘、Liu-Nissim 同業調和本益比、Bhojraj-Lee 基本面迴歸、Lie-Lie EV/EBITDA，完全獨立於個股現價與分析師目標價），僅供學術研究參考，概不構成任何投資建議。
-          <div id="fundamentalsUpdatedLabel" class="text-[11px] text-cyan-300/90 font-mono mt-1">目標價／學術五模型參考價／本益比／區間報酬：每日自動更新載入中...</div>
+    <!-- =================================================================== -->
+    <!-- VIEW 0: HOME LAUNCHER (10 Square Feature Tiles)                     -->
+    <!-- =================================================================== -->
+    <section id="homeViewContainer" class="space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-grid-2 text-cyan-400"></i>
+            <span>功能主選單</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">選擇要進入的功能模組（共 10 格空間，已啟用 2 格）</p>
         </div>
       </div>
-      <button
-        onclick="openDisclaimerModal()"
-        class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition flex items-center gap-1.5 self-end md:self-center"
-      >
-        <i class="fa-solid fa-scale-balanced"></i>
-        <span>完整法律聲明</span>
-      </button>
-    </div>
 
-    <!-- GLOBAL PERSISTENT SEARCH & INPUT BAR (ALWAYS VISIBLE IN ALL 3 VIEWS) -->
-    <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5 relative overflow-hidden">
-      <div class="absolute -right-10 -top-10 w-36 h-36 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
+      <!-- 10 Square Tiles: 2x5 on Mobile, 5x2 on Desktop -->
+      <div id="homeTilesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-4">
+        <!-- Tile 1: 自選股查詢台 -->
+        <button
+          onclick="switchLayout('watchlist')"
+          class="aspect-square rounded-2xl p-3.5 sm:p-4 bg-gradient-to-br from-cyan-950/60 via-slate-900/90 to-slate-950 border-2 border-cyan-500/45 hover:border-cyan-400 active:scale-[0.98] transition flex flex-col justify-between text-left shadow-lg shadow-cyan-950/30 group relative overflow-hidden"
+        >
+          <div class="flex items-center justify-between w-full">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 text-lg sm:text-xl group-hover:scale-110 transition">
+              <i class="fa-solid fa-star"></i>
+            </div>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">01</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm sm:text-base font-bold text-white group-hover:text-cyan-200 transition">自選股查詢台</h3>
+            <p class="text-[11px] text-slate-400 leading-snug">自訂新增與刪除追蹤標的，最多 100 檔</p>
+            <div class="pt-1 flex items-center justify-between text-[11px] font-mono text-cyan-300">
+              <span>已追蹤 <strong id="homeWatchlistCount">0</strong> 檔</span>
+              <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition"></i>
+            </div>
+          </div>
+        </button>
 
-      <div class="flex items-center justify-between">
-        <label for="tickerInput" class="text-sm font-bold text-white flex items-center gap-2">
-          <i class="fa-solid fa-magnifying-glass-dollar text-cyan-400"></i>
-          <span>輸入股票代碼或公司名稱即時撈取</span>
-        </label>
-        <span class="text-[11px] text-slate-400 font-mono">支援 2301 光寶科、1303 南亞、台化、美股、日股</span>
+        <!-- Tile 2: 估值潛力 Top 100 榜單 -->
+        <button
+          onclick="switchLayout('leaderboard')"
+          class="aspect-square rounded-2xl p-3.5 sm:p-4 bg-gradient-to-br from-amber-950/50 via-slate-900/90 to-slate-950 border-2 border-amber-500/45 hover:border-amber-400 active:scale-[0.98] transition flex flex-col justify-between text-left shadow-lg shadow-amber-950/30 group relative overflow-hidden"
+        >
+          <div class="flex items-center justify-between w-full">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 text-lg sm:text-xl group-hover:scale-110 transition">
+              <i class="fa-solid fa-trophy"></i>
+            </div>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">02</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm sm:text-base font-bold text-white group-hover:text-amber-200 transition">估值潛力 Top 100</h3>
+            <p class="text-[11px] text-slate-400 leading-snug">百大台股模型折價與外資看漲排行</p>
+            <div class="pt-1 flex items-center justify-between text-[11px] font-mono text-amber-300">
+              <span>唯讀・10 頁</span>
+              <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition"></i>
+            </div>
+          </div>
+        </button>
+
+        <!-- Tiles 3 ~ 10: Reserved Future Feature Slots -->
+        <div class="aspect-square rounded-2xl p-3.5 border border-dashed border-slate-800 bg-slate-900/35 flex flex-col justify-between text-slate-600 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-slate-700"><i class="fa-solid fa-plus text-sm"></i></div>
+            <span class="font-mono text-[10px] text-slate-700">03</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600">預留功能格</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">待日後新增</div>
+          </div>
+        </div>
+        <div class="aspect-square rounded-2xl p-3.5 border border-dashed border-slate-800 bg-slate-900/35 flex flex-col justify-between text-slate-600 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-slate-700"><i class="fa-solid fa-plus text-sm"></i></div>
+            <span class="font-mono text-[10px] text-slate-700">04</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600">預留功能格</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">待日後新增</div>
+          </div>
+        </div>
+        <div class="aspect-square rounded-2xl p-3.5 border border-dashed border-slate-800 bg-slate-900/35 flex flex-col justify-between text-slate-600 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-slate-700"><i class="fa-solid fa-plus text-sm"></i></div>
+            <span class="font-mono text-[10px] text-slate-700">05</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600">預留功能格</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">待日後新增</div>
+          </div>
+        </div>
+        <div class="aspect-square rounded-2xl p-3.5 border border-dashed border-slate-800 bg-slate-900/35 flex flex-col justify-between text-slate-600 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-slate-700"><i class="fa-solid fa-plus text-sm"></i></div>
+            <span class="font-mono text-[10px] text-slate-700">06</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600">預留功能格</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">待日後新增</div>
+          </div>
+        </div>
+        <div class="aspect-square rounded-2xl p-3.5 border border-dashed border-slate-800 bg-slate-900/35 flex flex-col justify-between text-slate-600 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-slate-700"><i class="fa-solid fa-plus text-sm"></i></div>
+            <span class="font-mono text-[10px] text-slate-700">07</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600">預留功能格</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">待日後新增</div>
+          </div>
+        </div>
+        <div class="aspect-square rounded-2xl p-3.5 border border-dashed border-slate-800 bg-slate-900/35 flex flex-col justify-between text-slate-600 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-slate-700"><i class="fa-solid fa-plus text-sm"></i></div>
+            <span class="font-mono text-[10px] text-slate-700">08</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600">預留功能格</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">待日後新增</div>
+          </div>
+        </div>
+        <div class="aspect-square rounded-2xl p-3.5 border border-dashed border-slate-800 bg-slate-900/35 flex flex-col justify-between text-slate-600 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-slate-700"><i class="fa-solid fa-plus text-sm"></i></div>
+            <span class="font-mono text-[10px] text-slate-700">09</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600">預留功能格</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">待日後新增</div>
+          </div>
+        </div>
+        <div class="aspect-square rounded-2xl p-3.5 border border-dashed border-slate-800 bg-slate-900/35 flex flex-col justify-between text-slate-600 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-slate-700"><i class="fa-solid fa-plus text-sm"></i></div>
+            <span class="font-mono text-[10px] text-slate-700">10</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600">預留功能格</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">待日後新增</div>
+          </div>
+        </div>
       </div>
 
-      <div class="space-y-2">
+      <!-- Compact Data & Disclaimer Strip on Home -->
+      <div class="rounded-xl bg-slate-900/70 border border-slate-800 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div id="fundamentalsUpdatedLabel" class="font-mono text-cyan-300/90">每日基本面與學術模型資料載入中...</div>
+        <button onclick="openDisclaimerModal()" class="text-amber-300 hover:text-amber-200 underline underline-offset-2 self-start sm:self-auto shrink-0">
+          行情延遲與學術研究免責聲明
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: WATCHLIST 10-SQUARE GRID (Editable, 10/page, max 10 pages)  -->
+    <!-- =================================================================== -->
+    <section id="watchlistViewContainer" class="hidden space-y-3.5">
+      <!-- Top Bar: Back + Title + Quick Actions -->
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="switchLayout('home')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-arrow-left text-cyan-400"></i>
+            <span>首頁</span>
+          </button>
+          <h2 class="text-base sm:text-lg font-bold text-white truncate">自選股查詢台</h2>
+          <span class="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-mono font-bold shrink-0">
+            <span id="watchlistCount">0</span> / 100
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="exportCSV()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-medium transition flex items-center gap-1" title="匯出 CSV">
+            <i class="fa-solid fa-file-csv text-emerald-400"></i>
+            <span class="hidden sm:inline">匯出</span>
+          </button>
+          <button onclick="resetToDefault()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-rose-300 border border-slate-700 text-[11px] font-medium transition flex items-center gap-1" title="重設為預設清單">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>重設</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Add / Search Stock Bar (User Editable) -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 space-y-2.5">
         <div class="flex flex-col sm:flex-row gap-2">
-          <select
-            id="marketSelector"
-            class="bg-slate-900/95 border border-slate-700 hover:border-slate-600 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-cyan-400 font-medium cursor-pointer shrink-0"
-            title="選擇目標市場優先級"
-          >
-            <option value="AUTO" selected>🌐 自動判別 (預設)</option>
-            <option value="TW">🇹🇼 台股優先 (TWSE / 櫃買)</option>
-            <option value="US">🇺🇸 美股優先 (US / ADR)</option>
-            <option value="JP">🇯🇵 日股優先 (Tokyo)</option>
-            <option value="HK">🇭🇰 港股優先 (HKEX)</option>
-          </select>
-
-          <div class="relative flex-1">
-            <input
-              id="tickerInput"
-              type="text"
-              placeholder="輸入股號或名稱，如：2301、光寶科、1303 南亞、6488 環球晶、NVDA..."
-              class="w-full bg-slate-900/95 border border-slate-700 rounded-xl pl-3.5 pr-8 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/50 font-mono"
-              onkeydown="if(event.key === 'Enter') handleSearchSubmit()"
-            />
-            <button onclick="document.getElementById('tickerInput').value = ''; document.getElementById('tickerInput').focus();" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1" title="清空">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
+          <div class="flex gap-2 flex-1">
+            <select
+              id="marketSelector"
+              class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 shrink-0"
+              title="選擇市場"
+            >
+              <option value="AUTO" selected>🌐 自動</option>
+              <option value="TW">🇹🇼 台股</option>
+              <option value="US">🇺🇸 美股</option>
+              <option value="JP">🇯🇵 日股</option>
+              <option value="HK">🇭🇰 港股</option>
+            </select>
+            <div class="relative flex-1 min-w-0">
+              <input
+                id="tickerInput"
+                type="text"
+                placeholder="新增股號或名稱（如 2330、鴻海、NVDA）"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-3 pr-8 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
+                onkeydown="if(event.key === 'Enter') handleSearchSubmit()"
+              />
+              <button onclick="document.getElementById('tickerInput').value = ''; document.getElementById('tickerInput').focus();" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1" title="清空">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
           </div>
-
           <button
             id="btnFetchMain"
             onclick="handleSearchSubmit()"
-            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition flex items-center justify-center gap-1.5 shrink-0"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-cyan-500/20 transition flex items-center justify-center gap-1.5 shrink-0"
           >
-            <i class="fa-solid fa-bolt"></i>
-            <span>即時撈取</span>
+            <i class="fa-solid fa-plus"></i>
+            <span>新增股票</span>
           </button>
         </div>
 
-        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 flex-wrap gap-2">
-          <span>支援格式：<code class="text-cyan-300">2301 光寶科</code>、<code class="text-cyan-300">1303 南亞</code>、<code class="text-cyan-300">台化</code>、<code class="text-cyan-300">2330</code>、<code class="text-cyan-300">NVDA</code></span>
-          <span class="text-emerald-400"><i class="fa-solid fa-shield-halved text-[10px] mr-1"></i>智慧交易所防撞：精準鎖定台股，不誤抓國外同代碼</span>
-        </div>
-      </div>
-
-      <!-- Live Sync Progress Indicator -->
-      <div id="syncProgressContainer" class="hidden bg-slate-900/90 border border-cyan-500/30 rounded-xl p-3 space-y-1.5">
-        <div class="flex items-center justify-between text-xs">
-          <span id="syncStatusText" class="text-cyan-300 flex items-center gap-1.5 font-medium">
-            <i class="fa-solid fa-circle-notch fa-spin"></i>
-            正在連線 Investing.com 撈取最新數據...
-          </span>
-          <span id="syncCountText" class="font-mono text-slate-400">0/0</span>
-        </div>
-        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-          <div id="syncProgressBar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300" style="width: 15%"></div>
-        </div>
-      </div>
-
-      <!-- Popular Quick Chips -->
-      <div class="space-y-1.5 pt-1 border-t border-slate-800/80">
-        <div class="text-[11px] text-slate-400 flex items-center justify-between">
-          <span><i class="fa-solid fa-fire text-amber-400 mr-1"></i>熱門標的快速查（點擊立即查看）：</span>
-          <button onclick="syncAllStocks()" class="text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1">
-            <i class="fa-solid fa-arrows-rotate text-[10px]"></i> 全部重新撈取
-          </button>
-        </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button onclick="selectOrFetchTicker('2603', 'TW', '長榮')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-emerald-950/80 text-emerald-300 hover:text-emerald-100 border border-emerald-500/40 transition font-mono">2603 長榮</button>
-          <button onclick="selectOrFetchTicker('6669', 'TW', '緯穎')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-cyan-200 hover:text-cyan-100 border border-cyan-500/30 transition font-mono">6669 緯穎</button>
-          <button onclick="selectOrFetchTicker('3701', 'TW', '大眾控')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-rose-950/80 text-rose-300 hover:text-rose-100 border border-rose-500/40 transition font-mono">3701 大眾控</button>
-          <button onclick="selectOrFetchTicker('2301', 'TW', '光寶科')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-emerald-950/80 text-emerald-300 hover:text-emerald-100 border border-emerald-500/40 transition font-mono">2301 光寶科</button>
-          <button onclick="selectOrFetchTicker('1303', 'TW', '南亞')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-emerald-950/80 text-emerald-300 hover:text-emerald-100 border border-emerald-500/40 transition font-mono">1303 南亞</button>
-          <button onclick="selectOrFetchTicker('1326', 'TW', '台化')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-emerald-950/80 text-emerald-300 hover:text-emerald-100 border border-emerald-500/40 transition font-mono">1326 台化</button>
-          <button onclick="selectOrFetchTicker('3374', 'TW', '精材')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-cyan-200 hover:text-cyan-100 border border-cyan-500/30 transition font-mono">3374 精材</button>
-          <button onclick="selectOrFetchTicker('6488', 'TW', '環球晶')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-cyan-200 hover:text-cyan-100 border border-cyan-500/30 transition font-mono">6488 環球晶</button>
-          <button onclick="selectOrFetchTicker('2330')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-slate-200 hover:text-cyan-300 border border-slate-700/80 hover:border-cyan-500/40 transition font-mono">2330 台積電</button>
-          <button onclick="selectOrFetchTicker('2327')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-slate-200 hover:text-cyan-300 border border-slate-700/80 hover:border-cyan-500/40 transition font-mono">2327 國巨*</button>
-          <button onclick="selectOrFetchTicker('2454')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-slate-200 hover:text-cyan-300 border border-slate-700/80 hover:border-cyan-500/40 transition font-mono">2454 聯發科</button>
-          <button onclick="selectOrFetchTicker('2317')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-slate-200 hover:text-cyan-300 border border-slate-700/80 hover:border-cyan-500/40 transition font-mono">2317 鴻海</button>
-          <button onclick="selectOrFetchTicker('8299')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-slate-200 hover:text-cyan-300 border border-slate-700/80 hover:border-cyan-500/40 transition font-mono">8299 群聯</button>
-          <button onclick="selectOrFetchTicker('2492')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-slate-200 hover:text-cyan-300 border border-slate-700/80 hover:border-cyan-500/40 transition font-mono">2492 華新科</button>
-          <button onclick="selectOrFetchTicker('3006')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-slate-200 hover:text-cyan-300 border border-slate-700/80 hover:border-cyan-500/40 transition font-mono">3006 晶豪科</button>
-          <button onclick="selectOrFetchTicker('2308')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-slate-200 hover:text-cyan-300 border border-slate-700/80 hover:border-cyan-500/40 transition font-mono">2308 台達電</button>
-          <button onclick="selectOrFetchTicker('NVDA')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-amber-300 hover:text-amber-200 border border-slate-700/80 hover:border-amber-500/40 transition font-mono">NVDA 輝達</button>
-          <button onclick="selectOrFetchTicker('TSLA')" class="px-2 py-1 rounded-lg text-xs bg-slate-800/90 hover:bg-cyan-950/80 text-amber-300 hover:text-amber-200 border border-slate-700/80 hover:border-amber-500/40 transition font-mono">TSLA 特斯拉</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- LAYOUT 1: SPLIT VIEW (Left Watchlist -> Right Valuation Detail)     -->
-    <!-- =================================================================== -->
-    <section id="splitViewContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-      <!-- LEFT COLUMN (4 cols): Watchlist Sidebar Card -->
-      <div class="lg:col-span-4 space-y-4 lg:sticky lg:top-20 min-w-0">
-        <!-- Watchlist Sidebar Card -->
-        <div class="glass-panel rounded-2xl p-3.5 sm:p-4 shadow-xl space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-            <div class="flex items-center gap-2">
-              <i class="fa-solid fa-list-ul text-emerald-400 text-xs"></i>
-              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">已查詢股票清單 (<span id="watchlistCount">0</span>)</h2>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="resetToDefault()" class="text-[11px] text-slate-400 hover:text-rose-300 transition" title="重設為預設清單">
-                <i class="fa-solid fa-rotate-left mr-0.5"></i>重設預設
-              </button>
-            </div>
+        <!-- Live Sync Progress Indicator -->
+        <div id="syncProgressContainer" class="hidden bg-slate-900/90 border border-cyan-500/30 rounded-xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span id="syncStatusText" class="text-cyan-300 flex items-center gap-1.5 font-medium truncate">
+              <i class="fa-solid fa-circle-notch fa-spin"></i>
+              正在撈取最新數據...
+            </span>
+            <span id="syncCountText" class="font-mono text-slate-400 shrink-0 ml-2">0/0</span>
           </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="syncProgressBar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300" style="width: 15%"></div>
+          </div>
+        </div>
 
-          <!-- Filter within sidebar -->
-          <div class="relative">
-            <i class="fa-solid fa-filter text-slate-500 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <!-- Filter & Quick Add Toggle -->
+        <div class="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-slate-800/80">
+          <div class="relative flex-1 min-w-[160px] max-w-xs">
+            <i class="fa-solid fa-filter text-slate-500 text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2"></i>
             <input
               id="sidebarSearch"
               type="text"
-              oninput="renderWatchlistSidebar()"
-              onkeydown="if(event.key === 'Enter') handleSidebarSearchSubmit()"
-              placeholder="過濾清單或輸入代碼按 Enter..."
-              class="w-full bg-slate-950/90 border border-slate-800 rounded-lg pl-8 pr-3 py-2 sm:py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-mono"
+              oninput="wlPage = 1; renderWatchlistGrid();"
+              placeholder="篩選我的自選股..."
+              class="w-full bg-slate-950/90 border border-slate-800 rounded-lg pl-7 pr-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-mono"
             />
           </div>
-
-          <!-- Scrollable Stock Items -->
-          <div id="watchlistSidebarItems" class="space-y-2 max-h-[250px] lg:max-h-[580px] overflow-y-auto pr-1">
-            <!-- Populated via JS -->
-          </div>
+          <div class="text-[11px] text-slate-400">點股票方格看詳細指標・點右上角 <span class="text-rose-400 font-bold">✕</span> 刪除</div>
         </div>
       </div>
 
-      <!-- RIGHT COLUMN (8 cols): Detailed Fair Value & Analyst Price Target Panel -->
-      <div class="lg:col-span-8 space-y-5 min-w-0" id="rightDetailPanel">
-        <!-- Populated dynamically via JS for the selected stock -->
-      </div>
+      <!-- 10-Square Stock Grid (2x5 Mobile / 5x2 Desktop) -->
+      <div id="watchlistGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3.5"></div>
 
+      <!-- Watchlist Pagination Footer (10 per page, max 10 pages) -->
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-400">
+        <div id="watchlistPaginationInfo" class="font-mono text-[11px]">第 1 / 1 頁</div>
+        <div id="watchlistPaginationButtons" class="flex items-center gap-1 flex-wrap justify-center"></div>
+      </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- LAYOUT 2: TOP 100 LEADERBOARD WITH PAGINATION & COMMUNITY POOL      -->
+    <!-- VIEW 2: TOP 100 LEADERBOARD 10-SQUARE GRID (Read-Only, 10/page x 10)-->
     <!-- =================================================================== -->
-    <section id="leaderboardViewContainer" class="hidden space-y-4">
-      <!-- Top Banner / Switcher Card -->
-      <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-xl space-y-4">
-        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
-          <div class="flex items-center gap-3">
-            <span class="p-2.5 rounded-xl bg-gradient-to-br from-amber-500/20 to-cyan-500/20 border border-amber-500/30 text-amber-300 text-xl shadow-md shadow-amber-500/10">
-              <i class="fa-solid fa-trophy"></i>
-            </span>
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2 flex-wrap">
-                <span id="lbMainTitle">台股估值潛力排行榜</span>
-                <span id="lbScopeBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold shadow-sm">
-                  <i class="fa-solid fa-medal text-amber-400 mr-1"></i>臺灣 50 核心 (市值前 50 大)
-                </span>
-              </h2>
-              <p id="lbMainDesc" class="text-xs text-slate-400 mt-0.5">
-                專注鎖定臺灣 50 指數核心權值成分股（台股市值前 50 大），在藍籌龍頭中挖掘超值折價與外資看漲機會。
-              </p>
-              <div class="flex items-center gap-2 mt-2 flex-wrap">
-                <span id="lbSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <span id="lbSyncTimeLabel">⚡ 依證交所即時成交價動態重算中</span>
-                </span>
-                <span class="text-[11px] text-slate-400">
-                  （模型參考折價空間與五大區間表現即時聯動回推，每 60 秒自動背景輪詢）
-                </span>
-              </div>
-            </div>
+    <section id="leaderboardViewContainer" class="hidden space-y-3.5">
+      <!-- Top Bar: Back + Title + Read-Only Badge -->
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="switchLayout('home')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-arrow-left text-amber-400"></i>
+            <span>首頁</span>
+          </button>
+          <h2 id="lbMainTitle" class="text-base sm:text-lg font-bold text-white truncate">🏆 估值潛力 Top 100</h2>
+          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono shrink-0">唯讀</span>
+        </div>
+        <span id="lbScopeBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-semibold">
+          臺灣 50 核心
+        </span>
+      </div>
+
+      <!-- Read-Only Filter & Sort Bar -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 space-y-2.5">
+        <div class="flex flex-col lg:flex-row gap-2">
+          <!-- Scope Switcher -->
+          <div class="grid grid-cols-3 sm:inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 gap-1 shrink-0">
+            <button id="btnScopeTop50Cap" onclick="setLeaderboardScope('top50cap')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-amber-500/25 text-amber-300 border border-amber-500/50">
+              <span>🏆 市值前50</span>
+            </button>
+            <button id="btnScopeTop100Cap" onclick="setLeaderboardScope('top100cap')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent">
+              <span>👑 市值前100</span>
+            </button>
+            <button id="btnScopeAll" onclick="setLeaderboardScope('all')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent">
+              <span>🌐 全市場</span>
+            </button>
           </div>
 
-          <!-- Scope Selector & Sub-Tabs Switcher -->
-          <div class="flex flex-col xl:flex-row items-stretch xl:items-center gap-2.5 w-full md:w-auto">
-            <!-- 1. Market Cap Scope Filter (市值前50大 vs 前100大 vs 全市場) -->
-            <div class="grid grid-cols-3 sm:inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 shrink-0 gap-1 w-full xl:w-auto">
-              <button
-                id="btnScopeTop50Cap"
-                onclick="setLeaderboardScope('top50cap')"
-                class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-amber-500/25 text-amber-300 border border-amber-500/50 shadow-sm"
-                title="嚴格篩選臺灣 50 核心成分股（台股市值前 50 大藍籌股）"
-              >
-                <i class="fa-solid fa-medal text-amber-400 hidden sm:inline"></i>
-                <span class="truncate">🏆 市值前50</span>
-              </button>
-              <button
-                id="btnScopeTop100Cap"
-                onclick="setLeaderboardScope('top100cap')"
-                class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent"
-                title="嚴格篩選台股市值前 100 大核心權值股（臺灣 50 + 中型 100 龍頭）"
-              >
-                <i class="fa-solid fa-crown text-amber-400 hidden sm:inline"></i>
-                <span class="truncate">👑 市值前100</span>
-              </button>
-              <button
-                id="btnScopeAll"
-                onclick="setLeaderboardScope('all')"
-                class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent"
-                title="包含所有中小型股與社群查過之全市場標的庫"
-              >
-                <i class="fa-solid fa-globe hidden sm:inline"></i>
-                <span class="truncate">🌐 全市場</span>
-              </button>
-            </div>
-
-            <!-- 2. Sub-Tabs Switcher (折價 / 看漲 / 市值 / 社群) -->
-            <div class="grid grid-cols-2 sm:flex items-center gap-1.5 p-1 bg-slate-900/90 rounded-xl border border-slate-800 shrink-0 w-full xl:w-auto">
-              <button
-                id="btnLbFairValue"
-                onclick="setLeaderboardMode('fairValue')"
-                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
-              >
-                <i class="fa-solid fa-gem text-emerald-400"></i>
-                <span class="truncate">模型參考折價</span>
-              </button>
-              <button
-                id="btnLbAnalyst"
-                onclick="setLeaderboardMode('analyst')"
-                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
-              >
-                <i class="fa-solid fa-bullseye text-cyan-400"></i>
-                <span class="truncate">分析師看漲</span>
-              </button>
-              <button
-                id="btnLbMarketCap"
-                onclick="setLeaderboardMode('marketCap')"
-                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
-                title="依最新公司市值規模由大到小排序"
-              >
-                <i class="fa-solid fa-building-columns text-purple-400"></i>
-                <span class="truncate">市值規模榜</span>
-              </button>
-              <button
-                id="btnLbCommunity"
-                onclick="setLeaderboardMode('community')"
-                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
-              >
-                <i class="fa-solid fa-users text-amber-400"></i>
-                <span class="truncate">社群 (<span id="communityPoolCount">0</span>)</span>
-              </button>
-            </div>
+          <!-- Ranking Mode Switcher (Read-Only Modes) -->
+          <div class="grid grid-cols-3 sm:inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-800 gap-1 shrink-0">
+            <button id="btnLbFairValue" onclick="setLeaderboardMode('fairValue')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span>💎 模型折價</span>
+            </button>
+            <button id="btnLbAnalyst" onclick="setLeaderboardMode('analyst')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200">
+              <span>🎯 分析師看漲</span>
+            </button>
+            <button id="btnLbMarketCap" onclick="setLeaderboardMode('marketCap')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200">
+              <span>🏛️ 市值規模</span>
+            </button>
           </div>
         </div>
 
-        <!-- Filter & Pagination Bar -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 text-xs">
-          <div class="flex items-center gap-2 flex-1 sm:max-w-md">
-            <div class="relative w-full">
-              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-              <input
-                id="leaderboardSearchInput"
-                type="text"
-                placeholder="過濾榜單（代碼或名稱，如 2330、長榮）..."
-                oninput="handleLeaderboardSearch(this.value)"
-                class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl pl-8 pr-3 py-2 sm:py-1.5 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs"
-              />
-            </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <input
+              id="leaderboardSearchInput"
+              type="text"
+              placeholder="搜尋榜單代碼或名稱（如 2330、長榮）..."
+              oninput="handleLeaderboardSearch(this.value)"
+              class="w-full bg-slate-950/90 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs"
+            />
           </div>
-
-          <!-- Mobile Sort Selector -->
-          <div class="flex md:hidden items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5">
-            <span class="text-[11px] text-slate-400 shrink-0"><i class="fa-solid fa-arrow-down-wide-short text-cyan-400 mr-1"></i>排序：</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
             <select
               id="lbMobileSortSelect"
               onchange="handleMobileLeaderboardSort(this.value)"
-              class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-cyan-400"
+              class="flex-1 sm:flex-none bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-cyan-400"
             >
-              <option value="default">預設榜單排名</option>
-              <option value="upside">潛在空間 (由高到低)</option>
-              <option value="perf.d1">當日漲幅 (由高到低)</option>
-              <option value="marketCap">市值規模 (由大到小)</option>
-              <option value="price">最新股價 (由高到低)</option>
-              <option value="pe">本益比 P/E (由低到高)</option>
-              <option value="pb">淨值比 P/B (由低到高)</option>
+              <option value="default">排序：預設榜單</option>
+              <option value="upside">潛在空間 (高→低)</option>
+              <option value="perf.d1">當日漲幅 (高→低)</option>
+              <option value="marketCap">市值規模 (大→小)</option>
+              <option value="price">最新股價 (高→低)</option>
+              <option value="pe">本益比 P/E (低→高)</option>
             </select>
-          </div>
-
-          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <button
-              id="lbSyncBtn"
-              onclick="syncLiveQuotes(true)"
-              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs font-semibold shadow-sm"
-              title="立即連線證交所最新盤中報價並更新榜單所有即時行情"
-            >
-              <i id="lbSyncSpinIcon" class="fa-solid fa-arrows-rotate"></i>
-              <span id="lbSyncBtnText">同步盤中價</span>
-            </button>
-            <button
-              id="toggleLbPerfBtn"
-              onclick="toggleLeaderboardPerformance()"
-              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs font-semibold"
-              title="切換是否顯示即時當天、近1週、近1月、近1季、近1年表現欄位"
-            >
-              <i class="fa-solid fa-chart-line"></i>
-              <span id="toggleLbPerfBtnText">區間表現：開</span>
-            </button>
             <button
               id="toggleLbDiscountOnlyBtn"
               onclick="toggleLeaderboardDiscountOnly()"
-              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs font-semibold"
-              title="點擊切換：顯示全部標的（包含公允與溢價股）或僅看折價超值股 (Upside > 0%)"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold"
             >
               <i class="fa-solid fa-filter"></i>
-              <span id="toggleLbDiscountOnlyBtnText">估值：全部標的</span>
+              <span id="toggleLbDiscountOnlyBtnText">估值：全部</span>
             </button>
-
-            <div class="flex items-center gap-1 text-slate-400 text-[11px] sm:text-xs">
-              <span>每頁：</span>
-              <select
-                id="leaderboardPageSizeSelect"
-                onchange="changeLeaderboardPageSize(this.value)"
-                class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-cyan-400 cursor-pointer"
-              >
-                <option value="20" selected>20 筆</option>
-                <option value="50">50 筆</option>
-                <option value="100">100 筆</option>
-              </select>
-            </div>
-
-            <button
-              onclick="addAllCurrentPageToRadar()"
-              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs"
-              title="將當前分頁股票全部批次加入我的觀察名單"
-            >
-              <i class="fa-solid fa-plus text-cyan-400"></i>
-              <span>整頁加入</span>
-            </button>
-
-            <button
-              onclick="exportCommunityPoolJSON()"
-              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs"
-              title="匯出社群查過標的資料庫為 JSON 檔案"
-            >
-              <i class="fa-solid fa-file-export text-amber-400"></i>
-              <span class="hidden md:inline">匯出標的池</span>
-            </button>
-
-            <label
-              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 cursor-pointer text-[11px] sm:text-xs"
-              title="匯入其他人分享的標的池 JSON"
-            >
-              <i class="fa-solid fa-file-import text-cyan-400"></i>
-              <span class="hidden md:inline">匯入標的池</span>
-              <input type="file" accept=".json" class="hidden" onchange="importCommunityPoolJSON(event)" />
-            </label>
           </div>
         </div>
+        <p id="lbMainDesc" class="hidden"></p>
       </div>
 
-      <!-- Leaderboard Results Container (Mobile Card List + Desktop Table) -->
-      <div class="glass-panel rounded-2xl overflow-hidden shadow-xl border border-slate-800/80">
-        <!-- Mobile Card View (Zero Horizontal Scroll) -->
-        <div id="leaderboardMobileList" class="md:hidden divide-y divide-slate-800/70"></div>
+      <!-- 10-Square Read-Only Top 100 Grid (2x5 Mobile / 5x2 Desktop) -->
+      <div id="leaderboardGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3.5"></div>
 
-        <!-- Desktop Table View -->
-        <div class="hidden md:block overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead id="leaderboardTableHead">
-              <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                <th class="py-3 px-3.5 text-center w-16">排名</th>
-                <th class="py-3 px-4">代碼 / 名稱</th>
-                <th class="py-3 px-4 text-right">最新股價</th>
-                <th class="py-3 px-4 text-right" id="lbThMetricVal">基準估值</th>
-                <th class="py-3 px-4 text-right w-44" id="lbThMetricUpside">潛在看漲空間</th>
-                <th class="py-3 px-3 text-center">估值診斷</th>
-                <th class="py-3 px-3 text-center">本益比 P/E</th>
-                <th class="py-3 px-3 text-center">淨值比 P/B</th>
-                <th class="py-3 px-4 text-center">操作</th>
-              </tr>
-            </thead>
-            <tbody id="leaderboardTableBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-          </table>
-        </div>
+      <!-- Pagination Footer (10 per page, max 10 pages = Top 100) -->
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-400">
+        <div id="leaderboardPaginationInfo" class="font-mono text-[11px]">顯示第 1 - 10 筆</div>
+        <div id="leaderboardPaginationButtons" class="flex items-center gap-1 flex-wrap justify-center"></div>
+      </div>
+    </section>
 
-        <!-- Pagination Controls Footer -->
-        <div class="bg-slate-900/90 border-t border-slate-800/90 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-          <div id="leaderboardPaginationInfo">
-            顯示第 1 - 20 筆，共 100 筆
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap justify-center" id="leaderboardPaginationButtons"></div>
-        </div>
+    <!-- =================================================================== -->
+    <!-- VIEW 3: STOCK DETAIL PAGE (Shown only after clicking a stock tile)  -->
+    <!-- =================================================================== -->
+    <section id="detailViewContainer" class="hidden space-y-3.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <button onclick="goBackFromDetail()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-left text-cyan-400"></i>
+          <span id="detailBackBtnLabel">返回列表</span>
+        </button>
+        <span id="detailSourceBadge" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-slate-900 border border-slate-700 text-slate-300">
+          個股詳細指標
+        </span>
+      </div>
+      <div id="rightDetailPanel" class="space-y-4">
+        <!-- Populated dynamically via JS -->
       </div>
     </section>
 
@@ -3832,8 +3742,14 @@
 
     let stocks = [];
     let selectedCode = '2327';
-    let currentLayout = 'split'; // 'split' | 'cards' | 'table'
+    let currentLayout = 'home'; // 'home' | 'watchlist' | 'leaderboard' | 'detail'
     let loadingCodes = new Set();
+    let wlPage = 1;
+    const WL_PAGE_SIZE = 10;
+    const WL_MAX_PAGES = 10;
+    const WL_MAX_ITEMS = WL_PAGE_SIZE * WL_MAX_PAGES;
+    let detailBackView = 'watchlist';
+    let detailReadOnly = false;
 
     /*************************************************************************
      * 2. INITIALIZATION & STORAGE
@@ -4055,12 +3971,14 @@ const STOCK_PERF_PRESETS = {
     }
 
     function initApp() {
+      let hadSavedWatchlist = false;
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          if (Array.isArray(parsed)) {
             stocks = parsed;
+            hadSavedWatchlist = true;
           } else {
             stocks = JSON.parse(JSON.stringify(DEFAULT_STOCKS));
           }
@@ -4127,8 +4045,8 @@ const STOCK_PERF_PRESETS = {
         }
       });
 
-      // Guarantee 2603 (長榮) and 6669 (緯穎) are in the active radar list!
-      if (!seen.has('2603')) {
+      // Only seed 2603 / 6669 on first-ever visit (respect user's deletions thereafter)
+      if (!hadSavedWatchlist && !seen.has('2603')) {
         const c2603 = TAIWAN_CORE_UNIVERSE.find(u => u.code === '2603');
         if (c2603) {
           normalizedStocks.unshift({
@@ -4149,7 +4067,7 @@ const STOCK_PERF_PRESETS = {
           seen.add('2603');
         }
       }
-      if (!seen.has('6669')) {
+      if (!hadSavedWatchlist && !seen.has('6669')) {
         const c6669 = TAIWAN_CORE_UNIVERSE.find(u => u.code === '6669');
         if (c6669) {
           normalizedStocks.unshift({
@@ -4211,7 +4129,7 @@ const STOCK_PERF_PRESETS = {
 
       initCommunityPool();
       updateApiKeyBadge();
-      renderApp();
+      switchLayout('home');
 
       // Launch daily fundamentals, institutional analyst ratings & browser-direct live quotes in parallel
       syncFundamentals();
@@ -5641,7 +5559,15 @@ const STOCK_PERF_PRESETS = {
       const market = document.getElementById('marketSelector')?.value || 'AUTO';
       items.forEach(it => { it.market = market; });
 
+      // Enforce max 100 stocks (10 pages x 10 tiles)
+      const newCount = items.filter(it => !stocks.some(s => s.code === (it.code || it.query))).length;
+      if (stocks.length + newCount > WL_MAX_ITEMS) {
+        showToast(`自選股上限為 ${WL_MAX_ITEMS} 檔（10 頁），請先刪除部分股票再新增`, 'warning');
+        return;
+      }
+
       inputEl.value = '';
+      wlPage = 1;
       if (items[0].code) {
         selectedCode = items[0].code;
       } else if (items[0].query) {
@@ -5848,104 +5774,250 @@ const STOCK_PERF_PRESETS = {
     }
 
     /*************************************************************************
-     * 6. RENDERING: WATCHLIST SIDEBAR + RIGHT VALUATION HERO PANEL
+     * 6. RENDERING: 10-SQUARE STOCK TILES (WATCHLIST & TOP 100) + DETAIL VIEW
      *************************************************************************/
-    function selectWatchlistStock(code) {
-      selectedCode = code;
-      renderApp();
-      if (window.innerWidth < 1024) {
-        const panel = document.getElementById('rightDetailPanel');
-        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    function buildStockSquareTileHtml(s, opts = {}) {
+      const { editable = false, rank = null, fromView = 'watchlist' } = opts;
+      const isLoading = loadingCodes.has(s.code);
+      const cur = s.currency || 'NT$';
+      const proUp = calcUpside(s.fairValue, s.price);
+      const anaUp = calcUpside(s.analystTarget, s.price);
+      const d1Pct = (s.price > 0 && s.prevClose > 0) ? ((s.price - s.prevClose) / s.prevClose * 100) : null;
+      const d1Color = d1Pct === null ? 'text-slate-400' : (d1Pct > 0 ? 'text-rose-400' : (d1Pct < 0 ? 'text-emerald-400' : 'text-slate-400'));
+      const d1Str = d1Pct !== null ? `${d1Pct > 0 ? '+' : ''}${d1Pct.toFixed(1)}%` : '';
+
+      let rankHtml = '';
+      if (rank !== null) {
+        if (rank === 1) rankHtml = `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold shrink-0">🥇1</span>`;
+        else if (rank === 2) rankHtml = `<span class="px-1.5 py-0.5 rounded-md bg-slate-300/20 text-slate-200 border border-slate-300/40 text-[10px] font-bold shrink-0">🥈2</span>`;
+        else if (rank === 3) rankHtml = `<span class="px-1.5 py-0.5 rounded-md bg-amber-700/20 text-amber-400 border border-amber-700/40 text-[10px] font-bold shrink-0">🥉3</span>`;
+        else rankHtml = `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-amber-300/90 border border-slate-700 text-[10px] font-mono font-bold shrink-0">#${rank}</span>`;
       }
+
+      const readOnlyFlag = !editable;
+      return `
+        <div
+          onclick="openStockDetail('${s.code}', '${fromView}', ${readOnlyFlag})"
+          class="aspect-square rounded-2xl p-2.5 sm:p-3 bg-slate-900/85 hover:bg-slate-800/80 border border-slate-800 hover:border-cyan-500/50 active:scale-[0.98] transition flex flex-col justify-between cursor-pointer relative overflow-hidden shadow-md"
+        >
+          <!-- Top: Code + Name + Delete/Rank -->
+          <div class="flex items-start justify-between gap-1 min-w-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1 min-w-0">
+                ${rankHtml}
+                <span class="font-mono font-bold text-xs sm:text-sm text-cyan-400 shrink-0">${s.code}</span>
+                ${isLoading ? '<i class="fa-solid fa-circle-notch fa-spin text-[10px] text-cyan-400 shrink-0"></i>' : ''}
+              </div>
+              <div class="font-bold text-xs sm:text-sm text-white truncate mt-0.5">${s.name || s.code}</div>
+            </div>
+            ${editable ? `
+              <button
+                onclick="removeStock('${s.code}', event)"
+                class="w-6 h-6 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/60 transition flex items-center justify-center shrink-0 -mr-1 -mt-1"
+                title="刪除此自選股"
+              >
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- 3 Core Metrics: 現價 / 模型參考價 / 分析師目標價 -->
+          <div class="space-y-1.5 mt-1">
+            <!-- 1. 現價 -->
+            <div class="bg-slate-950/75 rounded-lg px-1.5 sm:px-2 py-1 border border-slate-800/80 flex items-baseline justify-between gap-1">
+              <span class="text-[10px] text-slate-400 shrink-0">現價</span>
+              <div class="text-right min-w-0 truncate">
+                <span class="font-mono font-bold text-[11px] sm:text-sm text-white">${s.price > 0 ? `${cur === 'NT$' ? '' : cur}${formatNumber(s.price)}` : '—'}</span>
+                ${d1Str ? `<span class="text-[9px] font-mono font-semibold ml-0.5 ${d1Color}">${d1Str}</span>` : ''}
+              </div>
+            </div>
+
+            <!-- 2. 模型參考價 -->
+            <div class="bg-emerald-950/25 rounded-lg px-1.5 sm:px-2 py-1 border border-emerald-500/20 flex items-baseline justify-between gap-1">
+              <span class="text-[10px] text-emerald-300/90 shrink-0"><span class="sm:hidden">模型</span><span class="hidden sm:inline">模型參考</span></span>
+              <div class="text-right min-w-0 truncate">
+                <span class="font-mono font-bold text-[11px] sm:text-xs text-emerald-200">${s.fairValue > 0 ? formatNumber(s.fairValue) : '—'}</span>
+                ${proUp !== null ? `<span class="text-[9px] font-mono font-semibold ml-0.5 ${proUp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${proUp >= 0 ? '+' : ''}${proUp.toFixed(0)}%</span>` : ''}
+              </div>
+            </div>
+
+            <!-- 3. 分析師目標價 -->
+            <div class="bg-cyan-950/25 rounded-lg px-1.5 sm:px-2 py-1 border border-cyan-500/20 flex items-baseline justify-between gap-1">
+              <span class="text-[10px] text-cyan-300/90 shrink-0"><span class="sm:hidden">目標</span><span class="hidden sm:inline">分析師目標</span></span>
+              <div class="text-right min-w-0 truncate">
+                <span class="font-mono font-bold text-[11px] sm:text-xs text-cyan-200">${s.analystTarget > 0 ? formatNumber(s.analystTarget) : '—'}</span>
+                ${anaUp !== null ? `<span class="text-[9px] font-mono font-semibold ml-0.5 ${anaUp >= 0 ? 'text-cyan-400' : 'text-rose-400'}">${anaUp >= 0 ? '+' : ''}${anaUp.toFixed(0)}%</span>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
-    function renderWatchlistSidebar() {
+    function renderPaginationButtonsHtml(currentPage, totalPages, handlerName) {
+      if (totalPages <= 1) return '';
+      let html = `
+        <button
+          onclick="${handlerName}(${currentPage - 1})"
+          ${currentPage === 1 ? 'disabled' : ''}
+          class="px-2.5 py-1.5 rounded-lg border text-xs font-medium transition ${
+            currentPage === 1
+              ? 'border-slate-800 text-slate-600 cursor-not-allowed'
+              : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200'
+          }"
+        ><i class="fa-solid fa-chevron-left"></i></button>
+      `;
+      const maxBtns = 5;
+      let startP = Math.max(1, currentPage - 2);
+      let endP = Math.min(totalPages, startP + maxBtns - 1);
+      if (endP - startP < maxBtns - 1) startP = Math.max(1, endP - maxBtns + 1);
+      for (let p = startP; p <= endP; p++) {
+        const isActive = p === currentPage;
+        html += `
+          <button
+            onclick="${handlerName}(${p})"
+            class="w-7 h-7 rounded-lg border text-xs font-mono font-medium transition ${
+              isActive
+                ? 'bg-cyan-500 text-slate-950 font-bold border-cyan-400'
+                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+            }"
+          >${p}</button>
+        `;
+      }
+      html += `
+        <button
+          onclick="${handlerName}(${currentPage + 1})"
+          ${currentPage === totalPages ? 'disabled' : ''}
+          class="px-2.5 py-1.5 rounded-lg border text-xs font-medium transition ${
+            currentPage === totalPages
+              ? 'border-slate-800 text-slate-600 cursor-not-allowed'
+              : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200'
+          }"
+        ><i class="fa-solid fa-chevron-right"></i></button>
+      `;
+      return html;
+    }
+
+    function changeWatchlistPage(newPage) {
+      wlPage = Math.max(1, Math.min(WL_MAX_PAGES, newPage));
+      renderWatchlistGrid();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderWatchlistGrid() {
       const countEl = document.getElementById('watchlistCount');
-      const container = document.getElementById('watchlistSidebarItems');
+      const homeCountEl = document.getElementById('homeWatchlistCount');
+      const grid = document.getElementById('watchlistGrid');
+      const pageInfo = document.getElementById('watchlistPaginationInfo');
+      const pageBtns = document.getElementById('watchlistPaginationButtons');
+
+      if (countEl) countEl.textContent = stocks.length;
+      if (homeCountEl) homeCountEl.textContent = stocks.length;
+      if (!grid) return;
+
       const filterQ = (document.getElementById('sidebarSearch')?.value || '').trim().toLowerCase();
-
-      countEl.textContent = stocks.length;
-
-      const filtered = stocks.filter(s => {
+      const cappedStocks = stocks.slice(0, WL_MAX_ITEMS);
+      const filtered = cappedStocks.filter(s => {
         if (!filterQ) return true;
         return s.code.toLowerCase().includes(filterQ) || (s.name || '').toLowerCase().includes(filterQ);
       });
 
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-6 text-xs text-slate-400 space-y-2.5">
-            <div>清單內尚無「<strong class="text-white">${filterQ}</strong>」</div>
-            <button onclick="handleSidebarSearchSubmit()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500/20 to-emerald-500/20 hover:from-cyan-500/30 hover:to-emerald-500/30 text-cyan-300 border border-cyan-500/30 text-xs font-medium transition inline-flex items-center gap-1.5 shadow-sm">
-              <i class="fa-solid fa-bolt text-amber-400"></i>
-              <span>立即去 Investing.com 撈取</span>
+      const totalPages = Math.max(1, Math.min(WL_MAX_PAGES, Math.ceil(filtered.length / WL_PAGE_SIZE)));
+      if (wlPage > totalPages) wlPage = totalPages;
+      if (wlPage < 1) wlPage = 1;
+
+      const startIdx = (wlPage - 1) * WL_PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + WL_PAGE_SIZE);
+
+      let tilesHtml = pageItems.map(s => buildStockSquareTileHtml(s, { editable: true, fromView: 'watchlist' })).join('');
+
+      // Fill remaining slots up to 10 square tiles per page
+      const remaining = WL_PAGE_SIZE - pageItems.length;
+      for (let i = 0; i < remaining; i++) {
+        const slotNum = startIdx + pageItems.length + i + 1;
+        if (i === 0 && stocks.length < WL_MAX_ITEMS) {
+          tilesHtml += `
+            <button
+              onclick="const el=document.getElementById('tickerInput'); if(el){ el.focus(); el.scrollIntoView({behavior:'smooth', block:'center'}); }"
+              class="aspect-square rounded-2xl p-3 border-2 border-dashed border-cyan-500/35 hover:border-cyan-400/70 bg-cyan-950/10 hover:bg-cyan-950/25 transition flex flex-col items-center justify-center gap-2 text-cyan-300/80 hover:text-cyan-200"
+            >
+              <div class="w-10 h-10 rounded-full bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
+                <i class="fa-solid fa-plus text-base"></i>
+              </div>
+              <span class="text-xs font-bold">新增自選股</span>
+              <span class="text-[10px] text-slate-500 font-mono">#${String(slotNum).padStart(2, '0')}</span>
             </button>
-          </div>
-        `;
-        return;
+          `;
+        } else {
+          tilesHtml += `
+            <div class="aspect-square rounded-2xl p-3 border border-dashed border-slate-800/90 bg-slate-900/25 flex flex-col items-center justify-center gap-1 text-slate-700 select-none">
+              <span class="font-mono text-xs">#${String(slotNum).padStart(2, '0')}</span>
+              <span class="text-[10px]">空位</span>
+            </div>
+          `;
+        }
       }
 
-      container.innerHTML = filtered.map(s => {
-        const isSelected = s.code === selectedCode;
-        const isLoading = loadingCodes.has(s.code);
-        const proUp = calcUpside(s.fairValue, s.price);
-        const anaUp = calcUpside(s.analystTarget, s.price);
-        const cur = s.currency || 'NT$';
-        const d1Pct = (s.price > 0 && s.prevClose > 0) ? ((s.price - s.prevClose) / s.prevClose * 100) : null;
-        const limState = getLimitState(s);
-        const d1Badge = limState === 'UP'
-          ? `<span class="inline-block px-1 py-0.2 rounded bg-rose-600 text-white text-[9px] font-bold">漲停 ${d1Pct !== null ? `+${d1Pct.toFixed(1)}%` : ''}</span>`
-          : (limState === 'DOWN'
-            ? `<span class="inline-block px-1 py-0.2 rounded bg-emerald-600 text-white text-[9px] font-bold">跌停 ${d1Pct !== null ? `${d1Pct.toFixed(1)}%` : ''}</span>`
-            : (d1Pct !== null
-              ? `<span class="text-[10px] font-mono font-semibold ${d1Pct > 0 ? 'text-rose-400' : (d1Pct < 0 ? 'text-emerald-400' : 'text-slate-400')}">${d1Pct > 0 ? '▲+' : (d1Pct < 0 ? '▼' : '')}${d1Pct.toFixed(2)}%</span>`
-              : `<span class="text-[10px] text-slate-500">現價</span>`));
+      grid.innerHTML = tilesHtml;
 
-        return `
-          <div
-            onclick="selectWatchlistStock('${s.code}')"
-            class="p-2.5 sm:p-3 rounded-xl border border-slate-800/90 bg-slate-900/60 hover:bg-slate-800/70 cursor-pointer transition flex items-center justify-between gap-2 ${isSelected ? 'watchlist-item-active' : ''}"
-          >
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 sm:gap-2">
-                <span class="font-mono font-bold text-sm text-cyan-400 shrink-0">${s.code}</span>
-                <span class="font-bold text-sm text-white truncate">${s.name}</span>
-                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 shrink-0">${s.market}</span>
-                ${isLoading ? '<i class="fa-solid fa-circle-notch fa-spin text-xs text-cyan-400 shrink-0"></i>' : ''}
-              </div>
-              <div class="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-1 text-[11px] font-mono">
-                <span class="text-emerald-300">模型: ${s.fairValue > 0 ? formatNumber(s.fairValue) : '—'} ${proUp !== null ? `(${proUp >= 0 ? '+' : ''}${proUp.toFixed(0)}%)` : ''}</span>
-                <span class="text-cyan-300">預估: ${s.analystTarget > 0 ? formatNumber(s.analystTarget) : '—'} ${anaUp !== null ? `(${anaUp >= 0 ? '+' : ''}${anaUp.toFixed(0)}%)` : ''}</span>
-              </div>
-            </div>
+      if (pageInfo) {
+        pageInfo.textContent = filtered.length === 0
+          ? '目前無符合的自選股'
+          : `第 ${wlPage} / ${totalPages} 頁（共 ${filtered.length} 檔・每頁 10 檔，上限 10 頁）`;
+      }
+      if (pageBtns) {
+        pageBtns.innerHTML = renderPaginationButtonsHtml(wlPage, totalPages, 'changeWatchlistPage');
+      }
+    }
 
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <div class="text-right">
-                <div class="text-xs font-mono font-bold text-white">${s.price > 0 ? `${cur}${formatNumber(s.price)}` : '撈取中'}</div>
-                <div class="mt-0.5">${d1Badge}</div>
-              </div>
-              <button
-                onclick="removeStock('${s.code}', event)"
-                class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition text-xs"
-                title="移除"
-              >
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+    function renderWatchlistSidebar() {
+      renderWatchlistGrid();
+    }
+
+    function openStockDetail(code, fromView = 'watchlist', readOnly = false) {
+      selectedCode = code;
+      detailBackView = fromView === 'leaderboard' ? 'leaderboard' : 'watchlist';
+      detailReadOnly = Boolean(readOnly);
+
+      const backLabel = document.getElementById('detailBackBtnLabel');
+      const sourceBadge = document.getElementById('detailSourceBadge');
+      if (backLabel) {
+        backLabel.textContent = detailBackView === 'leaderboard'
+          ? `返回 Top 100 榜單 (第 ${lbPage} 頁)`
+          : `返回自選股查詢台 (第 ${wlPage} 頁)`;
+      }
+      if (sourceBadge) {
+        sourceBadge.textContent = detailReadOnly ? 'Top 100 榜單・唯讀檢視' : '自選股查詢台・可編輯';
+        sourceBadge.className = detailReadOnly
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-amber-500/15 border border-amber-500/35 text-amber-300'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-cyan-500/15 border border-cyan-500/35 text-cyan-300';
+      }
+
+      switchLayout('detail');
+    }
+
+    function goBackFromDetail() {
+      switchLayout(detailBackView === 'leaderboard' ? 'leaderboard' : 'watchlist');
     }
 
     function renderRightDetailPanel() {
       const panel = document.getElementById('rightDetailPanel');
-      const stock = stocks.find(s => s.code === selectedCode) || stocks[0];
+      if (!panel) return;
+
+      let stock = null;
+      if (detailReadOnly) {
+        const pool = getCombinedStockPool();
+        stock = pool.find(s => s.code === selectedCode) || stocks.find(s => s.code === selectedCode) || pool[0];
+      } else {
+        stock = stocks.find(s => s.code === selectedCode) || getCombinedStockPool().find(s => s.code === selectedCode) || stocks[0];
+      }
 
       if (!stock) {
         panel.innerHTML = `
-          <div class="glass-panel rounded-2xl p-12 text-center space-y-3">
-            <i class="fa-solid fa-magnifying-glass-chart text-4xl text-cyan-400/60"></i>
-            <h3 class="text-base font-bold text-white">請在左側輸入股票代碼</h3>
-            <p class="text-xs text-slate-400">輸入台股（如 2330、2327）或美股（如 NVDA、AAPL），右側將立即顯示公允價與分析師預估價。</p>
+          <div class="glass-panel rounded-2xl p-10 text-center space-y-3">
+            <i class="fa-solid fa-magnifying-glass-chart text-3xl text-cyan-400/60"></i>
+            <h3 class="text-base font-bold text-white">尚無選取的股票</h3>
+            <p class="text-xs text-slate-400">請返回列表點擊任一檔股票方格查看詳細指標。</p>
           </div>
         `;
         return;
@@ -6484,21 +6556,29 @@ const STOCK_PERF_PRESETS = {
               </a>
             </div>
 
-            <button
-              onclick="openEditModal('${stock.code}')"
-              class="w-full sm:w-auto px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
-            >
-              <i class="fa-solid fa-pen-to-square"></i>
-              <span>手動編輯 / 校準</span>
-            </button>
+            ${!detailReadOnly ? `
+              <button
+                onclick="openEditModal('${stock.code}')"
+                class="w-full sm:w-auto px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
+              >
+                <i class="fa-solid fa-pen-to-square"></i>
+                <span>手動編輯 / 校準</span>
+              </button>
+            ` : `
+              <span class="px-3 py-2 rounded-xl bg-slate-900 text-slate-400 border border-slate-800 text-xs font-mono text-center">
+                唯讀模式 (Read-Only)
+              </span>
+            `}
           </div>
         </div>
       `;
     }
 
     function renderApp() {
-      renderWatchlistSidebar();
-      renderRightDetailPanel();
+      renderWatchlistGrid();
+      if (currentLayout === 'detail') {
+        renderRightDetailPanel();
+      }
       updateCommunityCountBadge();
       if (currentLayout === 'leaderboard') {
         renderLeaderboard();
@@ -6507,11 +6587,13 @@ const STOCK_PERF_PRESETS = {
 
 
     /*************************************************************************
-     * 7.1 LEADERBOARD CONTROLLER & PAGINATION ENGINE
+     * 7.1 LEADERBOARD CONTROLLER & PAGINATION ENGINE (10/page, max 10 pages)
      *************************************************************************/
-    let lbMode = 'fairValue'; // 'fairValue' | 'analyst' | 'community'
+    let lbMode = 'fairValue'; // 'fairValue' | 'analyst' | 'marketCap'
     let lbPage = 1;
-    let lbPageSize = 20;
+    let lbPageSize = 10;
+    const LB_MAX_PAGES = 10;
+    const LB_MAX_ITEMS = 100;
     let lbSearchQuery = '';
 
     let lbScope = 'top50cap'; // 'top50cap' (default) | 'top100cap' | 'all'
@@ -6737,38 +6819,25 @@ const STOCK_PERF_PRESETS = {
     }
 
     function renderLeaderboard() {
-      const thead = document.getElementById('leaderboardTableHead');
-      const tbody = document.getElementById('leaderboardTableBody');
-      const mobileList = document.getElementById('leaderboardMobileList');
+      const grid = document.getElementById('leaderboardGrid');
       const paginationInfo = document.getElementById('leaderboardPaginationInfo');
       const paginationButtons = document.getElementById('leaderboardPaginationButtons');
-      if (!tbody && !mobileList) return;
+      if (!grid) return;
 
       let pool = getCombinedStockPool();
 
-      // Apply Market Cap scope filter:
       if (lbScope === 'top50cap') {
-        // Sort by marketCapVal and strictly pick the Top 50 largest (Taiwan 50 blue-chips)
         const sortedByCap = [...pool].sort((a, b) => (b.marketCapVal || 0) - (a.marketCapVal || 0));
         const top50Set = new Set(sortedByCap.slice(0, 50).map(s => s.code));
         pool = pool.filter(s => top50Set.has(s.code));
       } else if (lbScope === 'top100cap') {
-        // Sort by marketCapVal (or fallback) and strictly pick the Top 100 largest
         const sortedByCap = [...pool].sort((a, b) => (b.marketCapVal || 0) - (a.marketCapVal || 0));
         const top100Set = new Set(sortedByCap.slice(0, 100).map(s => s.code));
         pool = pool.filter(s => top100Set.has(s.code));
       }
 
       let rankedList = [];
-
-      if (lbMode === 'fairValue') {
-        rankedList = pool
-          .map(s => {
-            const upside = calcUpside(s.fairValue, s.price);
-            return { ...s, activeUpside: upside !== null ? upside : -999, activeTarget: s.fairValue, metricType: 'fairValue' };
-          })
-          .sort((a, b) => b.activeUpside - a.activeUpside);
-      } else if (lbMode === 'analyst') {
+      if (lbMode === 'analyst') {
         rankedList = pool
           .map(s => {
             const upside = calcUpside(s.analystTarget, s.price);
@@ -6783,27 +6852,18 @@ const STOCK_PERF_PRESETS = {
           })
           .sort((a, b) => (b.marketCapVal || 0) - (a.marketCapVal || 0));
       } else {
-        // Community pool mode
         rankedList = pool
           .map(s => {
-            const fairUp = calcUpside(s.fairValue, s.price) ?? -999;
-            const analystUp = calcUpside(s.analystTarget, s.price) ?? -999;
-            return {
-              ...s,
-              activeUpside: Math.max(fairUp, analystUp),
-              activeTarget: s.fairValue || s.analystTarget || 0,
-              searchCount: s.searchCount || 1
-            };
+            const upside = calcUpside(s.fairValue, s.price);
+            return { ...s, activeUpside: upside !== null ? upside : -999, activeTarget: s.fairValue, metricType: 'fairValue' };
           })
-          .sort((a, b) => (b.searchCount || 0) - (a.searchCount || 0));
+          .sort((a, b) => b.activeUpside - a.activeUpside);
       }
 
-      // Filter by discount only if user toggled it
       if (lbFilterDiscountOnly) {
         rankedList = rankedList.filter(s => (s.activeUpside || 0) > 0);
       }
 
-      // Filter by search query if any
       let filtered = rankedList;
       if (lbSearchQuery) {
         filtered = rankedList.filter(s =>
@@ -6813,426 +6873,56 @@ const STOCK_PERF_PRESETS = {
         );
       }
 
-      // Custom sort by column if requested
       if (lbSortCol !== 'default') {
         filtered = [...filtered].sort((a, b) => {
-          if (lbSortCol === 'rank') return 0;
           if (lbSortCol === 'marketCap') return ((a.marketCapVal || 0) - (b.marketCapVal || 0)) * lbSortDirection;
           if (lbSortCol === 'perf.d1') return ((getStockPerf(a).d1 ?? -999) - (getStockPerf(b).d1 ?? -999)) * lbSortDirection;
-          if (lbSortCol === 'perf.w1') return ((getStockPerf(a).w1 ?? -999) - (getStockPerf(b).w1 ?? -999)) * lbSortDirection;
-          if (lbSortCol === 'perf.m1') return ((getStockPerf(a).m1 ?? -999) - (getStockPerf(b).m1 ?? -999)) * lbSortDirection;
-          if (lbSortCol === 'perf.q1') return ((getStockPerf(a).q1 ?? -999) - (getStockPerf(b).q1 ?? -999)) * lbSortDirection;
-          if (lbSortCol === 'perf.y1') return ((getStockPerf(a).y1 ?? -999) - (getStockPerf(b).y1 ?? -999)) * lbSortDirection;
           if (lbSortCol === 'price') return ((a.price || 0) - (b.price || 0)) * lbSortDirection;
-          if (lbSortCol === 'code') return a.code.localeCompare(b.code) * lbSortDirection;
-          if (lbSortCol === 'target') return ((a.activeTarget || 0) - (b.activeTarget || 0)) * lbSortDirection;
           if (lbSortCol === 'upside') return ((a.activeUpside || 0) - (b.activeUpside || 0)) * lbSortDirection;
-          if (lbSortCol === 'pe') return ((parseNum(a.pe) || 0) - (parseNum(b.pe) || 0)) * lbSortDirection;
-          if (lbSortCol === 'pb') return ((parseNum(a.pb) || 0) - (parseNum(b.pb) || 0)) * lbSortDirection;
+          if (lbSortCol === 'pe') return ((parseNum(a.pe) || 9999) - (parseNum(b.pe) || 9999)) * lbSortDirection;
           return 0;
         });
       }
 
-      // Render Table Head
-      if (thead) {
-        const targetTitle = lbMode === 'fairValue' ? '學術模型參考價' : (lbMode === 'analyst' ? '外資分析師目標價' : '學術模型參考價');
-        const upsideTitle = lbMode === 'fairValue' ? '模型折價空間' : (lbMode === 'analyst' ? '外資潛在看漲空間' : '最大潛在空間');
-
-        if (showLbPerf) {
-          thead.innerHTML = `
-            <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              <th class="py-3 px-3 text-center w-14 cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('rank')">排名 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-3 cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('code')">代碼 / 名稱 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-3 text-right cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('price')" title="依證交所/櫃買最新盤中成交價即時更新"><span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span>即時股價 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-2.5 text-right cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('marketCap')" title="點擊依公司總市值排序">市值 (Rank) <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <!-- Performance columns in Leaderboard -->
-              <th class="py-3 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('perf.d1')" title="即時當天盤中漲跌幅 (台股紅漲綠跌)"><span class="inline-block w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse mr-1"></span>即時當天 % <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('perf.w1')" title="依現價即時回推近 1 週報酬率">近1週 <span class="text-[9px] text-cyan-400 font-mono">⚡</span> <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('perf.m1')" title="依現價即時回推近 1 月報酬率">近1月 <span class="text-[9px] text-cyan-400 font-mono">⚡</span> <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('perf.q1')" title="依現價即時回推近 1 季報酬率">近1季 <span class="text-[9px] text-cyan-400 font-mono">⚡</span> <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('perf.y1')" title="依現價即時回推近 1 年報酬率">近1年 <span class="text-[9px] text-cyan-400 font-mono">⚡</span> <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-3 text-right cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('target')">${targetTitle} <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-3 text-right cursor-pointer hover:text-cyan-300 w-36" onclick="sortLeaderboardBy('upside')" title="依即時盤中成交價動態重算折價看漲空間">${upsideTitle} <span class="text-[9px] text-emerald-400 font-mono">⚡即時</span> <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-2.5 text-center">估值診斷</th>
-              <th class="py-3 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('pe')">P/E <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('pb')">P/B <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-3 text-center">操作</th>
-            </tr>
-          `;
-        } else {
-          thead.innerHTML = `
-            <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              <th class="py-3 px-3.5 text-center w-16 cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('rank')">排名 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-4 cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('code')">代碼 / 名稱 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-4 text-right cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('price')" title="依證交所/櫃買最新盤中成交價即時更新"><span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span>即時股價 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-3 text-right cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('marketCap')" title="點擊依公司總市值排序">市值 (Rank) <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-4 text-right cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('target')">${targetTitle} <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-4 text-right cursor-pointer hover:text-cyan-300 w-44" onclick="sortLeaderboardBy('upside')" title="依即時盤中成交價動態重算折價看漲空間">${upsideTitle} <span class="text-[9px] text-emerald-400 font-mono">⚡即時</span> <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-3 text-center">估值診斷</th>
-              <th class="py-3 px-3 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('pe')">本益比 P/E <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-3 text-center cursor-pointer hover:text-cyan-300" onclick="sortLeaderboardBy('pb')">淨值比 P/B <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3 px-4 text-center">操作</th>
-            </tr>
-          `;
-        }
-      }
-
-      // Pagination math
-      const totalCount = filtered.length;
-      const totalPages = Math.max(1, Math.ceil(totalCount / lbPageSize));
+      // Strictly cap to Top 100 (10 per page x max 10 pages)
+      const capped = filtered.slice(0, LB_MAX_ITEMS);
+      const totalCount = capped.length;
+      const totalPages = Math.max(1, Math.min(LB_MAX_PAGES, Math.ceil(totalCount / 10)));
       if (lbPage > totalPages) lbPage = totalPages;
       if (lbPage < 1) lbPage = 1;
 
-      const startIndex = (lbPage - 1) * lbPageSize;
-      const endIndex = Math.min(startIndex + lbPageSize, totalCount);
-      const pageItems = filtered.slice(startIndex, endIndex);
+      const startIndex = (lbPage - 1) * 10;
+      const endIndex = Math.min(startIndex + 10, totalCount);
+      const pageItems = capped.slice(startIndex, endIndex);
       currentLbPageItems = pageItems;
 
-      // Render Table Rows
       if (pageItems.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="${showLbPerf ? 15 : 10}" class="py-12 text-center text-slate-500">
-              <i class="fa-solid fa-magnifying-glass text-3xl mb-3 text-slate-600 block"></i>
-              查無符合條件的股票，請嘗試其他關鍵字或切換子榜單。
-            </td>
-          </tr>
-        `;
+        grid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-500 text-xs">查無符合條件的股票，請嘗試其他關鍵字或切換榜單。</div>`;
       } else {
-        tbody.innerHTML = pageItems.map((stock, idx) => {
-          const rank = startIndex + idx + 1;
-          let rankBadge = '';
-          if (rank === 1) {
-            rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40 text-xs shadow-sm shadow-amber-500/20">🥇 1</span>`;
-          } else if (rank === 2) {
-            rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-300/20 text-slate-200 font-bold border border-slate-300/40 text-xs">🥈 2</span>`;
-          } else if (rank === 3) {
-            rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-700/20 text-amber-400 font-bold border border-amber-700/40 text-xs">🥉 3</span>`;
-          } else if (rank <= 10) {
-            rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-800 text-cyan-300 font-bold border border-slate-700 text-xs font-mono">${rank}</span>`;
-          } else {
-            rankBadge = `<span class="font-mono text-slate-400 font-medium">${rank}</span>`;
-          }
+        let tilesHtml = pageItems.map((stock, idx) =>
+          buildStockSquareTileHtml(stock, { editable: false, rank: startIndex + idx + 1, fromView: 'leaderboard' })
+        ).join('');
 
-          const hasValuation = stock.activeUpside !== undefined && stock.activeUpside !== null && stock.activeUpside !== -999 && stock.activeTarget > 0;
-          const upside = hasValuation ? stock.activeUpside : 0;
-          const isPositive = hasValuation && upside > 0;
-          const isZero = hasValuation && upside === 0;
-          const isNegative = hasValuation && upside < 0;
-          const barWidth = hasValuation ? Math.min(100, Math.max(6, Math.abs(upside))) : 0;
-          const isInWatchlist = stocks.some(s => s.code === stock.code);
-          const perf = getStockPerf(stock);
-
-          let diagStatus = '';
-          if (!hasValuation) {
-            diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap">未提供</span>`;
-          } else if (upside >= 20) {
-            diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">深度低估</span>`;
-          } else if (upside >= 10) {
-            diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">定價過低</span>`;
-          } else if (upside >= 0) {
-            diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 whitespace-nowrap">價格公允</span>`;
-          } else {
-            diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-500/10 text-rose-300 border border-rose-500/20 whitespace-nowrap">定價過高</span>`;
-          }
-
-          return `
-            <tr class="hover:bg-slate-800/40 transition">
-              <td class="py-3 px-3 text-center">${rankBadge}</td>
-              <td class="py-3 px-3">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-mono font-bold text-white cursor-pointer hover:text-cyan-400 transition" onclick="viewStockInDetail('${stock.code}')">${stock.code}</span>
-                  <span class="font-medium text-slate-200 cursor-pointer hover:text-cyan-400 transition truncate max-w-[90px] sm:max-w-none" onclick="viewStockInDetail('${stock.code}')">${stock.name}</span>
-                  <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-slate-400 font-mono shrink-0">${stock.market || 'TWSE'}</span>
-                </div>
-              </td>
-              <td class="py-3 px-3 text-right font-mono font-semibold text-white whitespace-nowrap">
-                NT$ ${formatNumber(stock.price)}
-              </td>
-              <td class="py-3 px-2.5 text-right font-mono text-xs text-slate-300 whitespace-nowrap">
-                <div class="font-bold text-amber-300/90">${stock.marketCap || '—'}</div>
-                ${stock.marketCapRank ? `<div class="text-[10px] text-slate-500">#${stock.marketCapRank}</div>` : ''}
-              </td>
-              ${showLbPerf ? `
-                <td class="py-3 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.d1, true, getLimitState(stock))}</td>
-                <td class="py-3 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.w1)}</td>
-                <td class="py-3 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.m1)}</td>
-                <td class="py-3 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.q1)}</td>
-                <td class="py-3 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.y1)}</td>
-              ` : ''}
-              <td class="py-3 px-3 text-right font-mono text-cyan-300 font-medium whitespace-nowrap">
-                ${hasValuation ? `NT$ ${formatNumber(stock.activeTarget)}` : '—'}
-              </td>
-              <td class="py-3 px-3 text-right whitespace-nowrap">
-                <div class="font-mono font-bold ${!hasValuation ? 'text-slate-500' : (isPositive ? 'text-emerald-400' : (isNegative ? 'text-rose-400' : 'text-slate-300'))} text-sm">
-                  ${!hasValuation ? '—' : (isPositive ? '+' + upside.toFixed(1) + '%' : (isNegative ? upside.toFixed(1) + '%' : '0.0%'))}
-                </div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
-                  <div class="h-full ${!hasValuation ? 'bg-slate-800' : (isPositive ? 'bg-gradient-to-r from-emerald-500 to-cyan-400' : (isNegative ? 'bg-rose-500/60' : 'bg-slate-600'))} rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
-                </div>
-              </td>
-              <td class="py-3 px-2.5 text-center">${diagStatus}</td>
-              <td class="py-3 px-2 text-center font-mono text-xs text-slate-300">${stock.pe || '...'}</td>
-              <td class="py-3 px-2 text-center font-mono text-xs text-slate-300">${stock.pb || '...'}</td>
-              <td class="py-3 px-3 text-center">
-                <div class="flex items-center justify-center gap-1.5">
-                  <button
-                    onclick="viewStockInDetail('${stock.code}')"
-                    class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs transition flex items-center gap-1"
-                    title="切換至左右比對台查看完整估值尺"
-                  >
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <span>詳情</span>
-                  </button>
-
-                  <button
-                    onclick="syncLeaderboardStock('${stock.code}', this)"
-                    class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs transition flex items-center gap-1"
-                    title="即時同步此標的最新即時行情與估值"
-                  >
-                    <i class="fa-solid fa-rotate text-cyan-400"></i>
-                  </button>
-
-                  ${isInWatchlist ? `
-                    <span class="px-2 py-1 rounded text-emerald-400 text-xs font-medium border border-emerald-500/20 bg-emerald-500/10" title="已在自選雷達">
-                      <i class="fa-solid fa-check"></i>
-                    </span>
-                  ` : `
-                    <button
-                      onclick="addStockToRadar('${stock.code}')"
-                      class="px-2 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs transition flex items-center gap-1"
-                      title="加入我的自選雷達清單"
-                    >
-                      <i class="fa-solid fa-plus"></i>
-                      <span>雷達</span>
-                    </button>
-                  `}
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join('');
+        // Keep 10-square symmetry if the last page has fewer than 10 items
+        const rem = 10 - pageItems.length;
+        for (let i = 0; i < rem; i++) {
+          tilesHtml += `<div class="aspect-square rounded-2xl p-3 border border-dashed border-slate-800/70 bg-slate-900/20 flex items-center justify-center text-slate-700 text-[10px] font-mono select-none">—</div>`;
+        }
+        grid.innerHTML = tilesHtml;
       }
 
-      // Render Mobile Leaderboard Card List (Zero Horizontal Scroll)
-      if (mobileList) {
-        const targetLabelShort = lbMode === 'analyst' ? '分析師目標價' : '模型參考價';
-        const upsideLabelShort = lbMode === 'analyst' ? '看漲空間' : '折價空間';
-
-        if (pageItems.length === 0) {
-          mobileList.innerHTML = `
-            <div class="py-10 px-4 text-center text-slate-500 text-xs">
-              <i class="fa-solid fa-magnifying-glass text-2xl mb-2 text-slate-600 block"></i>
-              查無符合條件的股票，請嘗試其他關鍵字或切換子榜單。
-            </div>
-          `;
-        } else {
-          mobileList.innerHTML = pageItems.map((stock, idx) => {
-            const rank = startIndex + idx + 1;
-            let rankBadge = '';
-            if (rank === 1) {
-              rankBadge = `<span class="inline-flex items-center justify-center px-2 h-6 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40 text-[11px] shrink-0">🥇 1</span>`;
-            } else if (rank === 2) {
-              rankBadge = `<span class="inline-flex items-center justify-center px-2 h-6 rounded-full bg-slate-300/20 text-slate-200 font-bold border border-slate-300/40 text-[11px] shrink-0">🥈 2</span>`;
-            } else if (rank === 3) {
-              rankBadge = `<span class="inline-flex items-center justify-center px-2 h-6 rounded-full bg-amber-700/20 text-amber-400 font-bold border border-amber-700/40 text-[11px] shrink-0">🥉 3</span>`;
-            } else {
-              rankBadge = `<span class="inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-lg bg-slate-800 text-cyan-300 font-bold border border-slate-700 text-[11px] font-mono shrink-0">#${rank}</span>`;
-            }
-
-            const hasValuation = stock.activeUpside !== undefined && stock.activeUpside !== null && stock.activeUpside !== -999 && stock.activeTarget > 0;
-            const upside = hasValuation ? stock.activeUpside : 0;
-            const isPositive = hasValuation && upside > 0;
-            const isNegative = hasValuation && upside < 0;
-            const barWidth = hasValuation ? Math.min(100, Math.max(6, Math.abs(upside))) : 0;
-            const isInWatchlist = stocks.some(s => s.code === stock.code);
-            const perf = getStockPerf(stock);
-            const cur = stock.currency || 'NT$';
-
-            let diagStatus = '';
-            if (!hasValuation) {
-              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-400 border border-slate-700 shrink-0">未提供</span>`;
-            } else if (upside >= 20) {
-              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">深度低估</span>`;
-            } else if (upside >= 10) {
-              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">定價過低</span>`;
-            } else if (upside >= 0) {
-              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 shrink-0">價格公允</span>`;
-            } else {
-              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-500/10 text-rose-300 border border-rose-500/20 shrink-0">定價過高</span>`;
-            }
-
-            const fmtMiniPerf = (val) => {
-              if (val === null || val === undefined || isNaN(val)) return '<span class="text-slate-500">—</span>';
-              const cls = val > 0 ? 'text-rose-400' : (val < 0 ? 'text-emerald-400' : 'text-slate-400');
-              return `<span class="${cls} font-mono font-bold">${val > 0 ? '+' : ''}${val.toFixed(1)}%</span>`;
-            };
-
-            return `
-              <div class="p-3.5 space-y-2.5 hover:bg-slate-800/30 transition">
-                <!-- Row 1: Rank + Stock Name + Diagnosis -->
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0" onclick="viewStockInDetail('${stock.code}')">
-                    ${rankBadge}
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        <span class="font-mono font-bold text-sm text-cyan-300">${stock.code}</span>
-                        <span class="font-bold text-sm text-white truncate">${stock.name}</span>
-                        <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 font-mono shrink-0">${stock.market || 'TWSE'}</span>
-                      </div>
-                    </div>
-                  </div>
-                  ${diagStatus}
-                </div>
-
-                <!-- Row 2: 3 Key Valuation Metrics -->
-                <div class="grid grid-cols-3 gap-2 bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
-                  <div class="min-w-0">
-                    <div class="text-[10px] text-slate-400">最新股價</div>
-                    <div class="font-mono font-bold text-sm text-white truncate">${cur}${formatNumber(stock.price)}</div>
-                    <div class="mt-0.5 text-[10px]">${fmtMiniPerf(perf.d1)}</div>
-                  </div>
-                  <div class="min-w-0">
-                    <div class="text-[10px] text-slate-400">${targetLabelShort}</div>
-                    <div class="font-mono font-bold text-sm text-cyan-300 truncate">${hasValuation ? `${cur}${formatNumber(stock.activeTarget)}` : '—'}</div>
-                    <div class="text-[10px] text-slate-500 font-mono truncate">${stock.marketCap ? `${stock.marketCap}` : ''}</div>
-                  </div>
-                  <div class="text-right min-w-0">
-                    <div class="text-[10px] text-slate-400">${upsideLabelShort}</div>
-                    <div class="font-mono font-bold text-sm ${!hasValuation ? 'text-slate-500' : (isPositive ? 'text-emerald-400' : (isNegative ? 'text-rose-400' : 'text-slate-300'))}">
-                      ${!hasValuation ? '—' : (isPositive ? '+' + upside.toFixed(1) + '%' : (isNegative ? upside.toFixed(1) + '%' : '0.0%'))}
-                    </div>
-                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
-                      <div class="h-full ${!hasValuation ? 'bg-slate-800' : (isPositive ? 'bg-gradient-to-r from-emerald-500 to-cyan-400' : (isNegative ? 'bg-rose-500/60' : 'bg-slate-600'))} rounded-full" style="width: ${barWidth}%"></div>
-                    </div>
-                  </div>
-                </div>
-
-                ${showLbPerf ? `
-                  <!-- Row 3: Compact 5-Period Performance Strip -->
-                  <div class="grid grid-cols-5 gap-1 text-center bg-slate-900/70 rounded-lg p-1.5 border border-slate-800/70 text-[10px]">
-                    <div><div class="text-slate-500">當日</div>${fmtMiniPerf(perf.d1)}</div>
-                    <div><div class="text-slate-500">1週</div>${fmtMiniPerf(perf.w1)}</div>
-                    <div><div class="text-slate-500">1月</div>${fmtMiniPerf(perf.m1)}</div>
-                    <div><div class="text-slate-500">1季</div>${fmtMiniPerf(perf.q1)}</div>
-                    <div><div class="text-slate-500">1年</div>${fmtMiniPerf(perf.y1)}</div>
-                  </div>
-                ` : ''}
-
-                <!-- Row 4: P/E, P/B + Tap-Friendly Action Buttons -->
-                <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
-                  <div class="text-slate-400 font-mono flex items-center gap-2.5">
-                    <span>P/E <strong class="text-slate-200">${stock.pe || '—'}</strong></span>
-                    <span>P/B <strong class="text-slate-200">${stock.pb || '—'}</strong></span>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button
-                      onclick="viewStockInDetail('${stock.code}')"
-                      class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-medium transition flex items-center gap-1"
-                    >
-                      <i class="fa-solid fa-magnifying-glass text-[10px]"></i>
-                      <span>詳情</span>
-                    </button>
-                    <button
-                      onclick="syncLeaderboardStock('${stock.code}', this)"
-                      class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs transition"
-                      title="即時同步最新行情"
-                    >
-                      <i class="fa-solid fa-rotate text-cyan-400 text-[11px]"></i>
-                    </button>
-                    ${isInWatchlist ? `
-                      <span class="px-2 py-1.5 rounded-lg text-emerald-400 text-xs font-medium border border-emerald-500/20 bg-emerald-500/10" title="已在自選清單">
-                        <i class="fa-solid fa-check"></i>
-                      </span>
-                    ` : `
-                      <button
-                        onclick="addStockToRadar('${stock.code}')"
-                        class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold transition flex items-center gap-1"
-                      >
-                        <i class="fa-solid fa-plus text-[10px]"></i>
-                        <span>追蹤</span>
-                      </button>
-                    `}
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
+      if (paginationInfo) {
+        paginationInfo.textContent = totalCount === 0
+          ? '無符合項目'
+          : `第 ${lbPage} / ${totalPages} 頁（第 ${startIndex + 1} - ${endIndex} 名，共 ${totalCount} 檔・唯讀）`;
       }
-
-      // Render Pagination Info
-      const scopeDesc = lbScope === 'top50cap' ? '臺灣 50 核心 (市值前 50 大)' : (lbScope === 'top100cap' ? '台股市值前 100 大' : '全市場標的庫');
-      const filterDesc = lbFilterDiscountOnly ? '｜ 篩選：僅看折價超值股 (Upside > 0%)' : '｜ 完整清單（包含超值折價、價格公允與溢價股）';
-      paginationInfo.textContent = totalCount === 0
-        ? '無符合項目'
-        : `顯示第 ${startIndex + 1} - ${endIndex} 筆，共 ${totalCount} 筆標的 ｜ ${scopeDesc} ${filterDesc}`;
-
-      // Render Pagination Buttons
-      let buttonsHtml = '';
-      if (totalPages > 1) {
-        // Prev button
-        buttonsHtml += `
-          <button
-            onclick="changeLeaderboardPage(${lbPage - 1})"
-            ${lbPage === 1 ? 'disabled' : ''}
-            class="px-2.5 py-1 rounded-lg border text-xs font-medium transition ${
-              lbPage === 1
-                ? 'border-slate-800 text-slate-600 cursor-not-allowed'
-                : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200'
-            }"
-          >
-            <i class="fa-solid fa-chevron-left mr-1"></i>上一頁
-          </button>
-        `;
-
-        // Page number buttons
-        const maxButtons = 5;
-        let startPage = Math.max(1, lbPage - 2);
-        let endPage = Math.min(totalPages, startPage + maxButtons - 1);
-        if (endPage - startPage < maxButtons - 1) {
-          startPage = Math.max(1, endPage - maxButtons + 1);
-        }
-
-        for (let p = startPage; p <= endPage; p++) {
-          const isActive = p === lbPage;
-          buttonsHtml += `
-            <button
-              onclick="changeLeaderboardPage(${p})"
-              class="w-7 h-7 rounded-lg border text-xs font-mono font-medium transition ${
-                isActive
-                  ? 'bg-cyan-500 text-slate-950 font-bold border-cyan-400'
-                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-              }"
-            >
-              ${p}
-            </button>
-          `;
-        }
-
-        // Next button
-        buttonsHtml += `
-          <button
-            onclick="changeLeaderboardPage(${lbPage + 1})"
-            ${lbPage === totalPages ? 'disabled' : ''}
-            class="px-2.5 py-1 rounded-lg border text-xs font-medium transition ${
-              lbPage === totalPages
-                ? 'border-slate-800 text-slate-600 cursor-not-allowed'
-                : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200'
-            }"
-          >
-            下一頁<i class="fa-solid fa-chevron-right ml-1"></i>
-          </button>
-        `;
+      if (paginationButtons) {
+        paginationButtons.innerHTML = renderPaginationButtonsHtml(lbPage, totalPages, 'changeLeaderboardPage');
       }
-      paginationButtons.innerHTML = buttonsHtml;
     }
 
     function viewStockInDetail(code) {
-      addStockToRadar(code, false);
-      selectedCode = code;
-      switchLayout('split');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      openStockDetail(code, currentLayout === 'leaderboard' ? 'leaderboard' : 'watchlist', currentLayout === 'leaderboard');
     }
 
     function addStockToRadar(code, notify = true) {
@@ -7357,28 +7047,35 @@ const STOCK_PERF_PRESETS = {
      * 8. LAYOUT SWITCHING, MODALS & EXPORT
      *************************************************************************/
     function switchLayout(mode) {
-      const safeMode = mode === 'leaderboard' ? 'leaderboard' : 'split';
+      const normalized = mode === 'split' ? 'watchlist' : mode;
+      const safeMode = ['home', 'watchlist', 'leaderboard', 'detail'].includes(normalized) ? normalized : 'home';
       currentLayout = safeMode;
-      const splitEl = document.getElementById('splitViewContainer');
+
+      const homeEl = document.getElementById('homeViewContainer');
+      const watchlistEl = document.getElementById('watchlistViewContainer');
       const leaderboardEl = document.getElementById('leaderboardViewContainer');
+      const detailEl = document.getElementById('detailViewContainer');
+      const navHomeBtn = document.getElementById('navHomeBtn');
 
-      const tabSplit = document.getElementById('tabSplit');
-      const tabLeaderboard = document.getElementById('tabLeaderboard');
-
-      const activeClass = 'px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
-      const inactiveClass = 'px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent';
-
-      if (splitEl) splitEl.classList.toggle('hidden', safeMode !== 'split');
+      if (homeEl) homeEl.classList.toggle('hidden', safeMode !== 'home');
+      if (watchlistEl) watchlistEl.classList.toggle('hidden', safeMode !== 'watchlist');
       if (leaderboardEl) leaderboardEl.classList.toggle('hidden', safeMode !== 'leaderboard');
+      if (detailEl) detailEl.classList.toggle('hidden', safeMode !== 'detail');
+      if (navHomeBtn) navHomeBtn.classList.toggle('hidden', safeMode === 'home');
 
-      if (tabSplit) tabSplit.className = safeMode === 'split' ? activeClass : inactiveClass;
-      if (tabLeaderboard) tabLeaderboard.className = safeMode === 'leaderboard' ? activeClass : inactiveClass;
-
-      if (safeMode === 'leaderboard') {
+      if (safeMode === 'home') {
+        const homeCountEl = document.getElementById('homeWatchlistCount');
+        if (homeCountEl) homeCountEl.textContent = stocks.length;
+      } else if (safeMode === 'watchlist') {
+        renderWatchlistGrid();
+      } else if (safeMode === 'leaderboard') {
         renderLeaderboard();
-        // 切換進入排行榜時自動觸發盤中即時報價連線，確保數據維持最新
         syncLiveQuotes(false);
+      } else if (safeMode === 'detail') {
+        renderRightDetailPanel();
       }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function openEditModal(code) {
