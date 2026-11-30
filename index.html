@@ -33,10 +33,21 @@
   </script>
 
   <style>
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
     body {
       background-color: #060a12;
       color: #e2e8f0;
       font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
     ::-webkit-scrollbar {
       width: 7px;
@@ -74,133 +85,125 @@
 <body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
 
   <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 glass-panel border-b border-slate-800/90">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  <header class="md:sticky md:top-0 z-30 glass-panel border-b border-slate-800/90">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-3 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
       <!-- Brand -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
-          <i class="fa-solid fa-chart-line text-slate-950 text-lg font-bold"></i>
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <i class="fa-solid fa-chart-line text-slate-950 text-base sm:text-lg font-bold"></i>
         </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white leading-snug">
               Sky 的股票模型參考價 & 分析師預估價雷達
             </h1>
-            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <span class="px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
               免金鑰即時連線版
             </span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">
-            左側輸入台股 / 美股代碼，右側呈現最新股價、學術多模型參考價與外資分析師共識預估價
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
+            輸入台股 / 美股代碼，即時呈現最新股價、學術多模型參考價與外資分析師預估價
           </p>
         </div>
       </div>
 
       <!-- View Switcher & Global Actions -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <!-- Live Market Status & Sync Widget (Browser-Direct Realtime + Fallback) -->
-        <div id="marketSyncBadgeWrap" class="inline-flex items-center gap-2 bg-slate-950/90 border border-emerald-500/30 rounded-xl px-2.5 py-1 text-xs shadow-lg shadow-emerald-950/20">
-          <span class="relative flex h-2 w-2">
-            <span id="marketSyncDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span id="marketSyncDotSolid" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span id="marketSyncStatusText" class="font-mono text-emerald-300 text-[11px] font-semibold">即時直連：連線中...</span>
-          <button
-            id="btnSyncLiveQuotes"
-            onclick="syncLiveQuotes(true)"
-            class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-500/40 text-[11px] font-semibold transition flex items-center gap-1 active:scale-95"
-            title="點擊立即由瀏覽器直連公開即時行情，同步台股／美股／港股最新盤中價、漲跌停與五大區間表現"
-          >
-            <i class="fa-solid fa-arrows-rotate" id="syncSpinIcon"></i>
-            <span>同步最新盤中價</span>
-          </button>
-          <button
-            id="btnToggleAutoPoll"
-            onclick="toggleAutoPoll()"
-            class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-mono transition"
-            title="切換是否每 30 秒由瀏覽器直連自動背景輪詢最新盤中報價"
-          >
-            <span id="autoPollLabel">⏱️ 自動：開 (30s)</span>
-          </button>
-        </div>
-
-        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-wrap w-full lg:w-auto">
+        <!-- 2-Tab Primary Switcher (Mobile Full-Width Segmented Control) -->
+        <div class="grid grid-cols-2 sm:inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 w-full sm:w-auto gap-1">
           <button
             id="tabSplit"
             onclick="switchLayout('split')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+            class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
           >
             <i class="fa-solid fa-table-columns"></i>
-            <span>左右即時查詢台</span>
+            <span class="truncate">即時查詢台</span>
           </button>
           <button
             id="tabLeaderboard"
             onclick="switchLayout('leaderboard')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200"
+            class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent"
           >
             <i class="fa-solid fa-trophy text-amber-400"></i>
-            <span>🏆 估值潛力 Top 100 榜單</span>
-          </button>
-          <button
-            id="tabCards"
-            onclick="switchLayout('cards')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200"
-          >
-            <i class="fa-solid fa-grip"></i>
-            <span>多股雷達卡片牆</span>
-          </button>
-          <button
-            id="tabTable"
-            onclick="switchLayout('table')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200"
-          >
-            <i class="fa-solid fa-table-list"></i>
-            <span>總覽比較表</span>
+            <span class="truncate">🏆 潛力百大榜單</span>
           </button>
         </div>
 
-        <button onclick="openReleaseNotesModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="查看版本更新日誌與歷程">
-          <i class="fa-solid fa-code-commit text-purple-400"></i>
-          <span class="hidden sm:inline">更新日誌</span>
-          <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-purple-500/20 text-purple-300 font-mono font-bold">v2.15.0</span>
-        </button>
+        <!-- Live Market Status & Sync Widget (Browser-Direct Realtime + Fallback) -->
+        <div id="marketSyncBadgeWrap" class="flex items-center justify-between sm:justify-start flex-wrap gap-1.5 sm:gap-2 bg-slate-950/90 border border-emerald-500/30 rounded-xl px-2.5 py-1.5 sm:py-1 text-xs shadow-lg shadow-emerald-950/20 w-full sm:w-auto">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="relative flex h-2 w-2 shrink-0">
+              <span id="marketSyncDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span id="marketSyncDotSolid" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span id="marketSyncStatusText" class="font-mono text-emerald-300 text-[11px] font-semibold truncate">即時直連：連線中...</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="btnSyncLiveQuotes"
+              onclick="syncLiveQuotes(true)"
+              class="px-2 py-1 sm:py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-500/40 text-[11px] font-semibold transition flex items-center gap-1 active:scale-95"
+              title="點擊立即由瀏覽器直連公開即時行情，同步台股／美股／港股最新盤中價、漲跌停與五大區間表現"
+            >
+              <i class="fa-solid fa-arrows-rotate" id="syncSpinIcon"></i>
+              <span>同步盤中價</span>
+            </button>
+            <button
+              id="btnToggleAutoPoll"
+              onclick="toggleAutoPoll()"
+              class="px-1.5 py-1 sm:py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-mono transition"
+              title="切換是否每 30 秒由瀏覽器直連自動背景輪詢最新盤中報價"
+            >
+              <span id="autoPollLabel">⏱️ 自動：開 (30s)</span>
+            </button>
+          </div>
+        </div>
 
-        <button onclick="openDisclaimerModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition flex items-center gap-1.5" title="查看免責聲明與價格同步提醒">
-          <i class="fa-solid fa-scale-balanced text-amber-400"></i>
-          <span class="hidden sm:inline">免責聲明</span>
-        </button>
+        <!-- Secondary Utility Buttons -->
+        <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
+          <button onclick="openReleaseNotesModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="查看版本更新日誌與歷程">
+            <i class="fa-solid fa-code-commit text-purple-400"></i>
+            <span class="hidden sm:inline">更新日誌</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-purple-500/20 text-purple-300 font-mono font-bold">v2.15.0</span>
+          </button>
 
-        <button onclick="openIssueModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="查看已知問題修復與回報紀錄">
-          <i class="fa-solid fa-circle-exclamation text-amber-400"></i>
-          <span class="hidden sm:inline">Issue 記錄</span>
-          <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-mono font-bold">3 已解決</span>
-        </button>
+          <button onclick="openDisclaimerModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition flex items-center gap-1" title="查看免責聲明與價格同步提醒">
+            <i class="fa-solid fa-scale-balanced text-amber-400"></i>
+            <span>免責</span>
+          </button>
 
-        <button onclick="openApiModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="選填 Gemini API Key 以啟用 Google Search 快照增強">
-          <i class="fa-solid fa-key text-amber-400"></i>
-          <span id="apiKeyStatusBtn">API 增強設定</span>
-        </button>
+          <button onclick="openIssueModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="查看已知問題修復與回報紀錄">
+            <i class="fa-solid fa-circle-exclamation text-amber-400"></i>
+            <span class="hidden sm:inline">Issue 記錄</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-mono font-bold">3</span>
+          </button>
 
-        <button onclick="toggleGuideModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-circle-question text-cyan-400"></i>
-          <span class="hidden sm:inline">撈取原理</span>
-        </button>
+          <button onclick="openApiModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="選填 Gemini API Key 以啟用 Google Search 快照增強">
+            <i class="fa-solid fa-key text-amber-400"></i>
+            <span id="apiKeyStatusBtn">API 設定</span>
+          </button>
 
-        <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="匯出 CSV">
-          <i class="fa-solid fa-file-csv text-emerald-400"></i>
-          <span class="hidden sm:inline">匯出 CSV</span>
-        </button>
+          <button onclick="toggleGuideModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1">
+            <i class="fa-solid fa-circle-question text-cyan-400"></i>
+            <span>原理</span>
+          </button>
 
-        <a href="https://github.com/zhijaysun0915/investing-valuation-radar" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="在 GitHub 上觀看開源專案、Releases 與 Issues">
-          <i class="fa-brands fa-github text-white text-sm"></i>
-          <span class="hidden md:inline">GitHub</span>
-        </a>
+          <button onclick="exportCSV()" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="匯出 CSV">
+            <i class="fa-solid fa-file-csv text-emerald-400"></i>
+            <span>CSV</span>
+          </button>
+
+          <a href="https://github.com/skychiang721002-commits/investing-valuation-radar" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1" title="在 GitHub 上觀看專案">
+            <i class="fa-brands fa-github text-white text-sm"></i>
+            <span class="hidden md:inline">GitHub</span>
+          </a>
+        </div>
       </div>
     </div>
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-3.5 sm:py-5 space-y-3.5 sm:space-y-4 overflow-x-hidden">
 
     <!-- REAL-TIME SYNC & DISCLAIMER BANNER (價格同步與免責說明標語) -->
     <div class="rounded-2xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-slate-900 border border-amber-500/35 p-3.5 sm:px-4 sm:py-3 text-xs shadow-lg shadow-amber-950/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
@@ -330,9 +333,9 @@
     <section id="splitViewContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
       <!-- LEFT COLUMN (4 cols): Watchlist Sidebar Card -->
-      <div class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+      <div class="lg:col-span-4 space-y-4 lg:sticky lg:top-20 min-w-0">
         <!-- Watchlist Sidebar Card -->
-        <div class="glass-panel rounded-2xl p-4 shadow-xl space-y-3">
+        <div class="glass-panel rounded-2xl p-3.5 sm:p-4 shadow-xl space-y-3">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
             <div class="flex items-center gap-2">
               <i class="fa-solid fa-list-ul text-emerald-400 text-xs"></i>
@@ -354,26 +357,26 @@
               oninput="renderWatchlistSidebar()"
               onkeydown="if(event.key === 'Enter') handleSidebarSearchSubmit()"
               placeholder="過濾清單或輸入代碼按 Enter..."
-              class="w-full bg-slate-950/90 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-mono"
+              class="w-full bg-slate-950/90 border border-slate-800 rounded-lg pl-8 pr-3 py-2 sm:py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-mono"
             />
           </div>
 
           <!-- Scrollable Stock Items -->
-          <div id="watchlistSidebarItems" class="space-y-2 max-h-[580px] overflow-y-auto pr-1">
+          <div id="watchlistSidebarItems" class="space-y-2 max-h-[250px] lg:max-h-[580px] overflow-y-auto pr-1">
             <!-- Populated via JS -->
           </div>
         </div>
       </div>
 
       <!-- RIGHT COLUMN (8 cols): Detailed Fair Value & Analyst Price Target Panel -->
-      <div class="lg:col-span-8 space-y-5" id="rightDetailPanel">
+      <div class="lg:col-span-8 space-y-5 min-w-0" id="rightDetailPanel">
         <!-- Populated dynamically via JS for the selected stock -->
       </div>
 
     </section>
 
     <!-- =================================================================== -->
-    <!-- LAYOUT 4: TOP 100 LEADERBOARD WITH PAGINATION & COMMUNITY POOL      -->
+    <!-- LAYOUT 2: TOP 100 LEADERBOARD WITH PAGINATION & COMMUNITY POOL      -->
     <!-- =================================================================== -->
     <section id="leaderboardViewContainer" class="hidden space-y-4">
       <!-- Top Banner / Switcher Card -->
@@ -408,144 +411,162 @@
           <!-- Scope Selector & Sub-Tabs Switcher -->
           <div class="flex flex-col xl:flex-row items-stretch xl:items-center gap-2.5 w-full md:w-auto">
             <!-- 1. Market Cap Scope Filter (市值前50大 vs 前100大 vs 全市場) -->
-            <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 shrink-0 flex-wrap gap-0.5">
+            <div class="grid grid-cols-3 sm:inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 shrink-0 gap-1 w-full xl:w-auto">
               <button
                 id="btnScopeTop50Cap"
                 onclick="setLeaderboardScope('top50cap')"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-amber-500/25 text-amber-300 border border-amber-500/50 shadow-sm"
+                class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-amber-500/25 text-amber-300 border border-amber-500/50 shadow-sm"
                 title="嚴格篩選臺灣 50 核心成分股（台股市值前 50 大藍籌股）"
               >
-                <i class="fa-solid fa-medal text-amber-400"></i>
-                <span>🏆 市值前 50 大 (臺灣 50)</span>
+                <i class="fa-solid fa-medal text-amber-400 hidden sm:inline"></i>
+                <span class="truncate">🏆 市值前50</span>
               </button>
               <button
                 id="btnScopeTop100Cap"
                 onclick="setLeaderboardScope('top100cap')"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent"
+                class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent"
                 title="嚴格篩選台股市值前 100 大核心權值股（臺灣 50 + 中型 100 龍頭）"
               >
-                <i class="fa-solid fa-crown text-amber-400"></i>
-                <span>👑 市值前 100 大</span>
+                <i class="fa-solid fa-crown text-amber-400 hidden sm:inline"></i>
+                <span class="truncate">👑 市值前100</span>
               </button>
               <button
                 id="btnScopeAll"
                 onclick="setLeaderboardScope('all')"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent"
+                class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent"
                 title="包含所有中小型股與社群查過之全市場標的庫"
               >
-                <i class="fa-solid fa-globe"></i>
-                <span>🌐 全市場標的庫</span>
+                <i class="fa-solid fa-globe hidden sm:inline"></i>
+                <span class="truncate">🌐 全市場</span>
               </button>
             </div>
 
             <!-- 2. Sub-Tabs Switcher (折價 / 看漲 / 市值 / 社群) -->
-            <div class="flex items-center gap-1.5 p-1 bg-slate-900/90 rounded-xl border border-slate-800 overflow-x-auto shrink-0">
+            <div class="grid grid-cols-2 sm:flex items-center gap-1.5 p-1 bg-slate-900/90 rounded-xl border border-slate-800 shrink-0 w-full xl:w-auto">
               <button
                 id="btnLbFairValue"
                 onclick="setLeaderboardMode('fairValue')"
-                class="flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
+                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
               >
                 <i class="fa-solid fa-gem text-emerald-400"></i>
-                <span>💎 模型參考價折價</span>
+                <span class="truncate">模型參考折價</span>
               </button>
               <button
                 id="btnLbAnalyst"
                 onclick="setLeaderboardMode('analyst')"
-                class="flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
+                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
               >
                 <i class="fa-solid fa-bullseye text-cyan-400"></i>
-                <span>🎯 分析師看漲</span>
+                <span class="truncate">分析師看漲</span>
               </button>
               <button
                 id="btnLbMarketCap"
                 onclick="setLeaderboardMode('marketCap')"
-                class="flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
+                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
                 title="依最新公司市值規模由大到小排序"
               >
                 <i class="fa-solid fa-building-columns text-purple-400"></i>
-                <span>🏛️ 市值規模榜</span>
+                <span class="truncate">市值規模榜</span>
               </button>
               <button
                 id="btnLbCommunity"
                 onclick="setLeaderboardMode('community')"
-                class="flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
+                class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200"
               >
                 <i class="fa-solid fa-users text-amber-400"></i>
-                <span>🌐 社群標的 (<span id="communityPoolCount">0</span>)</span>
+                <span class="truncate">社群 (<span id="communityPoolCount">0</span>)</span>
               </button>
             </div>
           </div>
         </div>
 
         <!-- Filter & Pagination Bar -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
-          <div class="flex items-center gap-2 flex-1 max-w-md">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 text-xs">
+          <div class="flex items-center gap-2 flex-1 sm:max-w-md">
             <div class="relative w-full">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
               <input
                 id="leaderboardSearchInput"
                 type="text"
-                placeholder="過濾百大榜單（輸入代碼或名稱，如 2330、長榮、2454、4931）..."
+                placeholder="過濾榜單（代碼或名稱，如 2330、長榮）..."
                 oninput="handleLeaderboardSearch(this.value)"
-                class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl pl-8 pr-3 py-1.5 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs"
+                class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl pl-8 pr-3 py-2 sm:py-1.5 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs"
               />
             </div>
           </div>
 
-          <div class="flex items-center gap-2 justify-between sm:justify-end flex-wrap">
+          <!-- Mobile Sort Selector -->
+          <div class="flex md:hidden items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] text-slate-400 shrink-0"><i class="fa-solid fa-arrow-down-wide-short text-cyan-400 mr-1"></i>排序：</span>
+            <select
+              id="lbMobileSortSelect"
+              onchange="handleMobileLeaderboardSort(this.value)"
+              class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-cyan-400"
+            >
+              <option value="default">預設榜單排名</option>
+              <option value="upside">潛在空間 (由高到低)</option>
+              <option value="perf.d1">當日漲幅 (由高到低)</option>
+              <option value="marketCap">市值規模 (由大到小)</option>
+              <option value="price">最新股價 (由高到低)</option>
+              <option value="pe">本益比 P/E (由低到高)</option>
+              <option value="pb">淨值比 P/B (由低到高)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <button
               id="lbSyncBtn"
               onclick="syncLiveQuotes(true)"
-              class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition flex items-center gap-1 shrink-0 text-xs font-semibold shadow-sm"
+              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs font-semibold shadow-sm"
               title="立即連線證交所最新盤中報價並更新榜單所有即時行情"
             >
               <i id="lbSyncSpinIcon" class="fa-solid fa-arrows-rotate"></i>
-              <span id="lbSyncBtnText">同步最新盤中價</span>
+              <span id="lbSyncBtnText">同步盤中價</span>
             </button>
             <button
               id="toggleLbPerfBtn"
               onclick="toggleLeaderboardPerformance()"
-              class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition flex items-center gap-1 shrink-0 text-xs font-semibold"
+              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs font-semibold"
               title="切換是否顯示即時當天、近1週、近1月、近1季、近1年表現欄位"
             >
               <i class="fa-solid fa-chart-line"></i>
-              <span id="toggleLbPerfBtnText">區間表現：已展開 (當天/週/月/季/年)</span>
+              <span id="toggleLbPerfBtnText">區間表現：開</span>
             </button>
             <button
               id="toggleLbDiscountOnlyBtn"
               onclick="toggleLeaderboardDiscountOnly()"
-              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-xs font-semibold"
+              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs font-semibold"
               title="點擊切換：顯示全部標的（包含公允與溢價股）或僅看折價超值股 (Upside > 0%)"
             >
               <i class="fa-solid fa-filter"></i>
-              <span id="toggleLbDiscountOnlyBtnText">估值：全部標的 (全數顯示)</span>
+              <span id="toggleLbDiscountOnlyBtnText">估值：全部標的</span>
             </button>
 
-            <div class="flex items-center gap-1.5 text-slate-400">
-              <span>每頁顯示：</span>
+            <div class="flex items-center gap-1 text-slate-400 text-[11px] sm:text-xs">
+              <span>每頁：</span>
               <select
                 id="leaderboardPageSizeSelect"
                 onchange="changeLeaderboardPageSize(this.value)"
                 class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-cyan-400 cursor-pointer"
               >
-                <option value="20" selected>20 筆 (標準分頁)</option>
+                <option value="20" selected>20 筆</option>
                 <option value="50">50 筆</option>
-                <option value="100">100 筆 (完整版)</option>
+                <option value="100">100 筆</option>
               </select>
             </div>
 
             <button
               onclick="addAllCurrentPageToRadar()"
-              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1 shrink-0"
+              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs"
               title="將當前分頁股票全部批次加入我的觀察名單"
             >
               <i class="fa-solid fa-plus text-cyan-400"></i>
-              <span>整頁加入雷達</span>
+              <span>整頁加入</span>
             </button>
 
             <button
               onclick="exportCommunityPoolJSON()"
-              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition flex items-center gap-1 shrink-0"
+              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs"
               title="匯出社群查過標的資料庫為 JSON 檔案"
             >
               <i class="fa-solid fa-file-export text-amber-400"></i>
@@ -553,7 +574,7 @@
             </button>
 
             <label
-              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 cursor-pointer"
+              class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 cursor-pointer text-[11px] sm:text-xs"
               title="匯入其他人分享的標的池 JSON"
             >
               <i class="fa-solid fa-file-import text-cyan-400"></i>
@@ -564,9 +585,13 @@
         </div>
       </div>
 
-      <!-- Leaderboard Table Container -->
+      <!-- Leaderboard Results Container (Mobile Card List + Desktop Table) -->
       <div class="glass-panel rounded-2xl overflow-hidden shadow-xl border border-slate-800/80">
-        <div class="overflow-x-auto">
+        <!-- Mobile Card View (Zero Horizontal Scroll) -->
+        <div id="leaderboardMobileList" class="md:hidden divide-y divide-slate-800/70"></div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead id="leaderboardTableHead">
               <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -592,42 +617,6 @@
           </div>
           <div class="flex items-center gap-1.5 flex-wrap justify-center" id="leaderboardPaginationButtons"></div>
         </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- LAYOUT 2: MULTI-CARD RADAR GRID                                     -->
-    <!-- =================================================================== -->
-    <section id="cardsViewContainer" class="hidden space-y-4">
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="kpiContainer"></div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="cardsGridInner"></div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- LAYOUT 3: DENSE COMPARISON TABLE                                    -->
-    <!-- =================================================================== -->
-    <section id="tableViewContainer" class="hidden glass-panel rounded-2xl overflow-hidden shadow-xl">
-      <div class="p-3.5 sm:p-4 bg-slate-900/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-white text-sm flex items-center gap-2">
-            <i class="fa-solid fa-table-list text-cyan-400"></i>
-            <span>多股估值與區間績效橫向比較表</span>
-          </span>
-          <span id="tableStockCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">9 檔股票</span>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="togglePerfColsBtn" onclick="togglePerformanceColumns()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition flex items-center gap-1.5" title="一鍵切換是否展開近1日、近1週、近1月、近1季、近1年報酬率">
-            <i class="fa-solid fa-chart-line"></i>
-            <span id="togglePerfColsBtnText">擴充表現欄位：已開啟 (近1日/週/月/季/年)</span>
-          </button>
-        </div>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead id="comparisonTableHead">
-          </thead>
-          <tbody id="comparisonTableBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-        </table>
       </div>
     </section>
 
@@ -716,7 +705,7 @@
             </label>
             <span class="text-[10px] text-slate-400 font-mono">台股標準: ▲紅漲 ▼綠跌</span>
           </div>
-          <div class="grid grid-cols-5 gap-2">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
             <div>
               <label class="block text-[10px] text-cyan-300 font-semibold mb-0.5">即時當天 %</label>
               <input id="editPerfD1" type="number" step="0.01" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white font-mono text-xs focus:border-cyan-400 focus:outline-none" />
@@ -4065,30 +4054,6 @@ const STOCK_PERF_PRESETS = {
       return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono font-bold border ${colorClass}" title="${isLiveToday ? '即時當天盤中漲跌: ' : ''}${isPos ? '上漲' : (isZero ? '持平' : '下跌')} ${sign}${pct.toFixed(2)}%">${dot}${arrow}${sign}${pct.toFixed(2)}%</span>`;
     }
 
-    let showPerfCols = true;
-    let expandedRows = new Set();
-
-    function togglePerformanceColumns() {
-      showPerfCols = !showPerfCols;
-      const btnText = document.getElementById('togglePerfColsBtnText');
-      if (btnText) {
-        btnText.textContent = showPerfCols
-          ? '擴充表現欄位：已開啟 (近1日/週/月/季/年)'
-          : '擴充表現欄位：已關閉 (點擊展開)';
-      }
-      renderComparisonTable();
-    }
-
-    function toggleRowExpand(code, e) {
-      if (e) e.stopPropagation();
-      if (expandedRows.has(code)) {
-        expandedRows.delete(code);
-      } else {
-        expandedRows.add(code);
-      }
-      renderComparisonTable();
-    }
-
     function initApp() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
@@ -5885,6 +5850,15 @@ const STOCK_PERF_PRESETS = {
     /*************************************************************************
      * 6. RENDERING: WATCHLIST SIDEBAR + RIGHT VALUATION HERO PANEL
      *************************************************************************/
+    function selectWatchlistStock(code) {
+      selectedCode = code;
+      renderApp();
+      if (window.innerWidth < 1024) {
+        const panel = document.getElementById('rightDetailPanel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
     function renderWatchlistSidebar() {
       const countEl = document.getElementById('watchlistCount');
       const container = document.getElementById('watchlistSidebarItems');
@@ -5928,23 +5902,23 @@ const STOCK_PERF_PRESETS = {
 
         return `
           <div
-            onclick="selectedCode = '${s.code}'; renderApp();"
-            class="p-3 rounded-xl border border-slate-800/90 bg-slate-900/60 hover:bg-slate-800/70 cursor-pointer transition flex items-center justify-between gap-2 ${isSelected ? 'watchlist-item-active' : ''}"
+            onclick="selectWatchlistStock('${s.code}')"
+            class="p-2.5 sm:p-3 rounded-xl border border-slate-800/90 bg-slate-900/60 hover:bg-slate-800/70 cursor-pointer transition flex items-center justify-between gap-2 ${isSelected ? 'watchlist-item-active' : ''}"
           >
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span class="font-mono font-bold text-sm text-cyan-400">${s.code}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 sm:gap-2">
+                <span class="font-mono font-bold text-sm text-cyan-400 shrink-0">${s.code}</span>
                 <span class="font-bold text-sm text-white truncate">${s.name}</span>
-                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">${s.market}</span>
-                ${isLoading ? '<i class="fa-solid fa-circle-notch fa-spin text-xs text-cyan-400"></i>' : ''}
+                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 shrink-0">${s.market}</span>
+                ${isLoading ? '<i class="fa-solid fa-circle-notch fa-spin text-xs text-cyan-400 shrink-0"></i>' : ''}
               </div>
-              <div class="flex items-center gap-3 mt-1 text-[11px] font-mono">
-                <span class="text-emerald-300">模型參考: ${s.fairValue > 0 ? formatNumber(s.fairValue) : '—'} ${proUp !== null ? `(${proUp >= 0 ? '+' : ''}${proUp.toFixed(0)}%)` : ''}</span>
+              <div class="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-1 text-[11px] font-mono">
+                <span class="text-emerald-300">模型: ${s.fairValue > 0 ? formatNumber(s.fairValue) : '—'} ${proUp !== null ? `(${proUp >= 0 ? '+' : ''}${proUp.toFixed(0)}%)` : ''}</span>
                 <span class="text-cyan-300">預估: ${s.analystTarget > 0 ? formatNumber(s.analystTarget) : '—'} ${anaUp !== null ? `(${anaUp >= 0 ? '+' : ''}${anaUp.toFixed(0)}%)` : ''}</span>
               </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <div class="text-right">
                 <div class="text-xs font-mono font-bold text-white">${s.price > 0 ? `${cur}${formatNumber(s.price)}` : '撈取中'}</div>
                 <div class="mt-0.5">${d1Badge}</div>
@@ -6000,9 +5974,9 @@ const STOCK_PERF_PRESETS = {
       const maxVal = vals.length > 0 ? Math.max(...vals) * 1.10 : 100;
       const span = Math.max(1, maxVal - minVal);
 
-      const pricePos = stock.price > 0 ? Math.min(95, Math.max(5, ((stock.price - minVal) / span) * 100)) : 20;
-      const fairPos = stock.fairValue > 0 ? Math.min(95, Math.max(5, ((stock.fairValue - minVal) / span) * 100)) : 50;
-      const targetPos = stock.analystTarget > 0 ? Math.min(95, Math.max(5, ((stock.analystTarget - minVal) / span) * 100)) : 80;
+      const pricePos = stock.price > 0 ? Math.min(86, Math.max(14, ((stock.price - minVal) / span) * 100)) : 20;
+      const fairPos = stock.fairValue > 0 ? Math.min(86, Math.max(14, ((stock.fairValue - minVal) / span) * 100)) : 50;
+      const targetPos = stock.analystTarget > 0 ? Math.min(86, Math.max(14, ((stock.analystTarget - minVal) / span) * 100)) : 80;
 
       // Analyst counts
       const totalAnalysts = (stock.analystBuy || 0) + (stock.analystHold || 0) + (stock.analystSell || 0);
@@ -6025,7 +5999,7 @@ const STOCK_PERF_PRESETS = {
           : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
 
       panel.innerHTML = `
-        <div class="glass-panel rounded-2xl p-5 sm:p-6 shadow-2xl space-y-6 relative overflow-hidden">
+        <div class="glass-panel rounded-2xl p-3.5 sm:p-6 shadow-2xl space-y-4 sm:space-y-6 relative overflow-hidden">
           ${isLoading ? `
             <div class="absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
               <i class="fa-solid fa-circle-notch fa-spin text-3xl text-cyan-400"></i>
@@ -6076,41 +6050,43 @@ const STOCK_PERF_PRESETS = {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
 
             <!-- HERO CARD LEFT: 學術多模型參考價 -->
-            <div class="rounded-2xl p-5 bg-gradient-to-br from-emerald-950/40 via-slate-900/90 to-slate-900/90 border-2 border-emerald-500/40 shadow-lg shadow-emerald-500/5 flex flex-col justify-between space-y-4">
+            <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-emerald-950/40 via-slate-900/90 to-slate-900/90 border-2 border-emerald-500/40 shadow-lg shadow-emerald-500/5 flex flex-col justify-between space-y-4 min-w-0">
               <div>
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300">
+                <div class="flex items-start justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300 shrink-0">
                       <i class="fa-solid fa-scale-balanced"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                       <h3 class="text-sm font-bold text-emerald-300">學術多模型參考價</h3>
-                      <p class="text-[11px] text-slate-400">${stock.fairSource || '公開財報多模型估算'} • ${stock.fundamentalsUpdatedAt || stock.lastValuationUpdate || '每日自動更新'}</p>
+                      <p class="text-[11px] text-slate-400 break-words">${stock.fairSource || '公開財報多模型估算'} • ${stock.fundamentalsUpdatedAt || stock.lastValuationUpdate || '每日自動更新'}</p>
                     </div>
                   </div>
-                  <button
-                    onclick="refreshStockValuation('${stock.code}')"
-                    class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-500/40 text-[11px] font-semibold transition flex items-center gap-1 active:scale-95 shrink-0"
-                    title="重新檢索最新分析師目標價與模型參考價"
-                  >
-                    <i class="fa-solid fa-arrows-rotate"></i>
-                    <span>更新參考價</span>
-                  </button>
-                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${proStatusBadge}">
-                    ${proStatusLabel}
-                  </span>
+                  <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                    <button
+                      onclick="refreshStockValuation('${stock.code}')"
+                      class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-500/40 text-[11px] font-semibold transition flex items-center gap-1 active:scale-95 shrink-0"
+                      title="重新檢索最新分析師目標價與模型參考價"
+                    >
+                      <i class="fa-solid fa-arrows-rotate"></i>
+                      <span>更新</span>
+                    </button>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold border ${proStatusBadge}">
+                      ${proStatusLabel}
+                    </span>
+                  </div>
                 </div>
 
-                <div class="mt-4 flex items-baseline justify-between bg-slate-950/70 rounded-xl p-4 border border-emerald-500/20">
+                <div class="mt-3.5 sm:mt-4 flex items-baseline justify-between flex-wrap gap-2 bg-slate-950/70 rounded-xl p-3.5 sm:p-4 border border-emerald-500/20">
                   <div>
                     <div class="text-[11px] text-slate-400">公開財報學術模型推算參考價</div>
-                    <div class="text-3xl sm:text-4xl font-bold font-mono text-white mt-0.5">
+                    <div class="text-2xl sm:text-4xl font-bold font-mono text-white mt-0.5">
                       ${stock.fairValue > 0 ? `${cur}${formatNumber(stock.fairValue)}` : '未提供'}
                     </div>
                   </div>
                   <div class="text-right">
                     <div class="text-[11px] text-slate-400">相對現價空間</div>
-                    <div class="text-2xl font-bold font-mono mt-0.5 ${proUpside !== null && proUpside >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                    <div class="text-xl sm:text-2xl font-bold font-mono mt-0.5 ${proUpside !== null && proUpside >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
                       ${proUpside !== null ? `${proUpside >= 0 ? '+' : ''}${proUpside.toFixed(1)}%` : '—'}
                     </div>
                   </div>
@@ -6135,44 +6111,44 @@ const STOCK_PERF_PRESETS = {
                     `).join('')}
                   </div>
                 ` : ''}
-                <div class="flex items-center justify-between text-slate-300">
+                <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-0.5 text-slate-300">
                   <span class="text-slate-400">模型估算區間：</span>
-                  <span class="font-mono font-semibold text-emerald-200">${cur}${stock.fairRange || '—'}</span>
+                  <span class="font-mono font-semibold text-emerald-200 text-right">${cur}${stock.fairRange || '—'}</span>
                 </div>
-                <div class="flex items-center justify-between text-slate-300">
-                  <span class="text-slate-400">會計品質評分 (Piotroski/Sloan)：</span>
-                  <span class="font-mono font-semibold ${stock.quality ? (stock.quality.score >= 4 ? 'text-emerald-300' : (stock.quality.score === 3 ? 'text-cyan-300' : 'text-amber-300')) : 'text-slate-400'}" title="${stock.quality && stock.quality.passed ? '通過項目：' + stock.quality.passed.join('、') : ''}">
+                <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-0.5 text-slate-300">
+                  <span class="text-slate-400">會計品質評分：</span>
+                  <span class="font-mono font-semibold text-right ${stock.quality ? (stock.quality.score >= 4 ? 'text-emerald-300' : (stock.quality.score === 3 ? 'text-cyan-300' : 'text-amber-300')) : 'text-slate-400'}" title="${stock.quality && stock.quality.passed ? '通過項目：' + stock.quality.passed.join('、') : ''}">
                     ${stock.quality ? stock.quality.label : '—'}${stock.cyclicalNormalized ? ' • 景氣循環常態化' : ''}
                   </span>
                 </div>
-                <div class="flex items-center justify-between text-slate-300">
-                  <span class="text-slate-400">WACC / 權益折現率 rₑ：</span>
-                  <span class="font-mono font-semibold text-slate-200">
+                <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-0.5 text-slate-300">
+                  <span class="text-slate-400">WACC / 權益折現率：</span>
+                  <span class="font-mono font-semibold text-slate-200 text-right break-words">
                     ${stock.wacc ? `WACC ${stock.wacc}% • ` : ''}${stock.costOfEquity ? `rₑ ${stock.costOfEquity}% (β=${stock.betaAdj})` : '—'} • ${stock.peerGroup || '—'}
                   </span>
                 </div>
-                <div class="flex items-center justify-between text-slate-300">
-                  <span class="text-slate-400">本益比 P/E (個股 vs 同業預估)：</span>
-                  <span class="font-mono font-semibold text-slate-200">${stock.pe || '—'} vs 同業 ${stock.peerPe || '—'}</span>
+                <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-0.5 text-slate-300">
+                  <span class="text-slate-400">本益比 P/E (個股 vs 同業)：</span>
+                  <span class="font-mono font-semibold text-slate-200 text-right">${stock.pe || '—'} vs 同業 ${stock.peerPe || '—'}</span>
                 </div>
               </div>
             </div>
 
             <!-- HERO CARD RIGHT: 分析師預估價 (ANALYST PRICE TARGET) -->
-            <div class="rounded-2xl p-5 bg-gradient-to-br from-cyan-950/40 via-slate-900/90 to-slate-900/90 border-2 border-cyan-500/40 shadow-lg shadow-cyan-500/5 flex flex-col justify-between space-y-4">
+            <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-cyan-950/40 via-slate-900/90 to-slate-900/90 border-2 border-cyan-500/40 shadow-lg shadow-cyan-500/5 flex flex-col justify-between space-y-4 min-w-0">
               <div>
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-300">
+                <div class="flex items-start justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-300 shrink-0">
                       <i class="fa-solid fa-bullseye"></i>
                     </div>
-                    <div>
-                      <h3 class="text-sm font-bold text-cyan-300">分析師預估價 (Analyst Price Target)</h3>
-                      <p class="text-[11px] text-slate-400">Investing.com 外資分析師 12 個月共識 • 共 ${totalAnalysts || '40+'} 位</p>
+                    <div class="min-w-0">
+                      <h3 class="text-sm font-bold text-cyan-300">分析師預估價 (Target)</h3>
+                      <p class="text-[11px] text-slate-400">外資分析師 12M 共識 • 共 ${totalAnalysts || '40+'} 位</p>
                     </div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
                       共識：${stock.consensusLabel || '買入'}
                     </span>
                     <button
@@ -6181,21 +6157,21 @@ const STOCK_PERF_PRESETS = {
                       title="線上重新檢索各大投行與外資券商最新 12 個月目標價共識"
                     >
                       <i class="fa-solid fa-arrows-rotate"></i>
-                      <span>更新目標價</span>
+                      <span>更新</span>
                     </button>
                   </div>
                 </div>
 
-                <div class="mt-4 flex items-baseline justify-between bg-slate-950/70 rounded-xl p-4 border border-cyan-500/20">
+                <div class="mt-3.5 sm:mt-4 flex items-baseline justify-between flex-wrap gap-2 bg-slate-950/70 rounded-xl p-3.5 sm:p-4 border border-cyan-500/20">
                   <div>
                     <div class="text-[11px] text-slate-400">12 個月平均目標價</div>
-                    <div class="text-3xl sm:text-4xl font-bold font-mono text-white mt-0.5">
+                    <div class="text-2xl sm:text-4xl font-bold font-mono text-white mt-0.5">
                       ${stock.analystTarget > 0 ? `${cur}${formatNumber(stock.analystTarget)}` : '未提供'}
                     </div>
                   </div>
                   <div class="text-right">
                     <div class="text-[11px] text-slate-400">潛在看漲空間</div>
-                    <div class="text-2xl font-bold font-mono mt-0.5 ${analystUpside !== null && analystUpside >= 0 ? 'text-cyan-400' : 'text-rose-400'}">
+                    <div class="text-xl sm:text-2xl font-bold font-mono mt-0.5 ${analystUpside !== null && analystUpside >= 0 ? 'text-cyan-400' : 'text-rose-400'}">
                       ${analystUpside !== null ? `${analystUpside >= 0 ? '+' : ''}${analystUpside.toFixed(1)}%` : '—'}
                     </div>
                   </div>
@@ -6204,17 +6180,17 @@ const STOCK_PERF_PRESETS = {
 
               <!-- Analyst High/Low & Buy/Hold/Sell Breakdown -->
               <div class="space-y-2.5 pt-2 border-t border-slate-800/80 text-xs">
-                <div class="flex items-center justify-between text-slate-300">
+                <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-0.5 text-slate-300">
                   <span class="text-slate-400">分析師預估高低區間：</span>
-                  <span class="font-mono font-semibold text-cyan-200">
-                    最低 ${stock.analystLow > 0 ? `${cur}${formatNumber(stock.analystLow)}` : '—'} ~ 最高 ${stock.analystHigh > 0 ? `${cur}${formatNumber(stock.analystHigh)}` : '—'}
+                  <span class="font-mono font-semibold text-cyan-200 text-right">
+                    低 ${stock.analystLow > 0 ? `${cur}${formatNumber(stock.analystLow)}` : '—'} ~ 高 ${stock.analystHigh > 0 ? `${cur}${formatNumber(stock.analystHigh)}` : '—'}
                   </span>
                 </div>
 
                 <div class="space-y-1">
-                  <div class="flex items-center justify-between text-[11px]">
-                    <span class="text-slate-400">分析師評級分布 (${totalAnalysts} 位分析師)：</span>
-                    <div class="font-mono space-x-2">
+                  <div class="flex items-center justify-between flex-wrap gap-1 text-[11px]">
+                    <span class="text-slate-400">評級分布 (${totalAnalysts} 位)：</span>
+                    <div class="font-mono flex items-center gap-2">
                       <span class="text-emerald-400 font-semibold">買進 ${stock.analystBuy || 0}</span>
                       <span class="text-amber-300">持有 ${stock.analystHold || 0}</span>
                       <span class="text-rose-400">賣出 ${stock.analystSell || 0}</span>
@@ -6232,18 +6208,18 @@ const STOCK_PERF_PRESETS = {
           </div>
 
           <!-- 3. VISUAL VALUATION RULER (現價 vs 公允價 vs 分析師預估價) -->
-          <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-4">
-            <div class="flex items-center justify-between text-xs text-slate-300 mb-3">
+          <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 sm:p-4 overflow-hidden">
+            <div class="flex items-center justify-between flex-wrap gap-1.5 text-xs text-slate-300 mb-3">
               <span class="font-semibold flex items-center gap-1.5">
                 <i class="fa-solid fa-ruler-horizontal text-cyan-400"></i>
-                <span>股價位階尺規（現價 vs 模型參考價 vs 分析師目標價）</span>
+                <span>股價位階尺規</span>
               </span>
               <span class="text-[11px] font-mono text-slate-400">
-                52週高低：${stock.week52Low > 0 ? formatNumber(stock.week52Low) : '—'} ~ ${stock.week52High > 0 ? formatNumber(stock.week52High) : '—'} (位階 ${Math.round(week52Pct)}%)
+                52週：${stock.week52Low > 0 ? formatNumber(stock.week52Low) : '—'} ~ ${stock.week52High > 0 ? formatNumber(stock.week52High) : '—'} (位階 ${Math.round(week52Pct)}%)
               </span>
             </div>
 
-            <div class="relative h-9 bg-slate-950 rounded-xl border border-slate-800 my-2">
+            <div class="relative h-9 bg-slate-950 rounded-xl border border-slate-800 my-4 mx-1">
               <div
                 class="absolute top-1/2 -translate-y-1/2 h-2 rounded-full bg-gradient-to-r from-slate-400 via-emerald-500 to-cyan-400 opacity-50"
                 style="left: ${Math.min(pricePos, fairPos, targetPos)}%; width: ${Math.max(4, Math.max(pricePos, fairPos, targetPos) - Math.min(pricePos, fairPos, targetPos))}%;"
@@ -6251,41 +6227,41 @@ const STOCK_PERF_PRESETS = {
 
               ${stock.price > 0 ? `
                 <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10" style="left: ${pricePos}%;">
-                  <div class="w-4 h-4 rounded-full bg-white border-2 border-slate-950 shadow-lg"></div>
-                  <span class="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[11px] font-mono font-bold text-white whitespace-nowrap">現價 ${Math.round(stock.price)}</span>
+                  <div class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-white border-2 border-slate-950 shadow-lg"></div>
+                  <span class="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[10px] sm:text-[11px] font-mono font-bold text-white whitespace-nowrap">現 ${Math.round(stock.price)}</span>
                 </div>
               ` : ''}
 
               ${stock.fairValue > 0 ? `
                 <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10" style="left: ${fairPos}%;">
-                  <div class="w-4 h-4 rounded-full bg-emerald-400 border-2 border-slate-950 shadow-lg"></div>
-                  <span class="absolute -top-5 left-1/2 -translate-x-1/2 text-[11px] font-mono font-bold text-emerald-300 whitespace-nowrap">模型參考 ${Math.round(stock.fairValue)}</span>
+                  <div class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-400 border-2 border-slate-950 shadow-lg"></div>
+                  <span class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] sm:text-[11px] font-mono font-bold text-emerald-300 whitespace-nowrap">模型 ${Math.round(stock.fairValue)}</span>
                 </div>
               ` : ''}
 
               ${stock.analystTarget > 0 ? `
                 <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10" style="left: ${targetPos}%;">
-                  <div class="w-4 h-4 rounded-full bg-cyan-400 border-2 border-slate-950 shadow-lg"></div>
-                  <span class="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[11px] font-mono font-bold text-cyan-300 whitespace-nowrap">預估價 ${Math.round(stock.analystTarget)}</span>
+                  <div class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-cyan-400 border-2 border-slate-950 shadow-lg"></div>
+                  <span class="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[10px] sm:text-[11px] font-mono font-bold text-cyan-300 whitespace-nowrap">目標 ${Math.round(stock.analystTarget)}</span>
                 </div>
               ` : ''}
             </div>
-            <div class="h-3"></div>
+            <div class="h-2"></div>
           </div>
 
           <!-- 3.5 REALTIME QUOTE & PERIOD PERFORMANCE RETURNS -->
-          <div class="rounded-2xl p-5 bg-slate-900/90 border border-slate-800 space-y-4">
+          <div class="rounded-2xl p-3.5 sm:p-5 bg-slate-900/90 border border-slate-800 space-y-3.5 sm:space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
-              <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-300">
+              <div class="flex items-start sm:items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-300 shrink-0">
                   <i class="fa-solid fa-chart-simple"></i>
                 </div>
-                <div>
-                  <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                    <span>即時股價與多週期個股表現 (Period Performance Returns)</span>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-white flex items-center flex-wrap gap-1.5">
+                    <span>多週期個股表現</span>
                     <span class="text-[10px] font-normal px-2 py-0.5 rounded bg-slate-800 text-slate-400">台股慣例: ▲紅漲 ▼綠跌</span>
                   </h3>
-                  <p class="text-[11px] text-slate-400">依當前最新成交價全自動即時回推連動更新：近 1 日 (當天盤中)、近 1 週、近 1 月、近 1 季與近 1 年</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">依最新成交價即時連動：當日 / 1週 / 1月 / 1季 / 1年</p>
                 </div>
               </div>
               <div class="flex items-center gap-2 font-mono text-xs">
@@ -6398,7 +6374,38 @@ const STOCK_PERF_PRESETS = {
               </div>
             </div>
             ${stock.analystRatings && stock.analystRatings.length > 0 ? `
-              <div class="overflow-x-auto">
+              <!-- Mobile Card View for Analyst Ratings (Zero Horizontal Scroll) -->
+              <div class="md:hidden divide-y divide-slate-800/70">
+                ${stock.analystRatings.map(r => {
+                  const tNum = Number(r.targetNum) || parseNum(r.target);
+                  const liveUp = (tNum > 0 && stock.price > 0) ? calcUpside(tNum, stock.price) : null;
+                  const upStr = liveUp !== null ? `${liveUp >= 0 ? '+' : ''}${liveUp.toFixed(1)}%` : (r.upside || '—');
+                  const upColor = liveUp !== null ? (liveUp >= 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-emerald-400';
+                  const isSell = /賣|減|劣|Sell|Under/i.test(r.rating || '');
+                  const isHold = /持|中立|Hold|Neutral/i.test(r.rating || '');
+                  const rateCls = isSell
+                    ? 'bg-rose-500/15 text-rose-300'
+                    : (isHold ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300');
+                  return `
+                    <div class="p-3 space-y-1.5 text-xs">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="font-semibold text-white truncate">${r.firm}</span>
+                          <span class="px-1.5 py-0.5 rounded ${rateCls} text-[10px] shrink-0">${r.rating}</span>
+                        </div>
+                        <span class="font-mono font-bold text-cyan-300 shrink-0">${cur}${r.target}</span>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 text-[11px]">
+                        <span class="text-slate-400">${r.action || '—'} • ${r.date || '—'}</span>
+                        <span class="font-mono font-semibold ${upColor}">空間 ${upStr}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Desktop Table View for Analyst Ratings -->
+              <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left text-xs">
                   <thead>
                     <tr class="border-b border-slate-800/80 text-slate-400 font-medium">
@@ -6446,21 +6453,21 @@ const STOCK_PERF_PRESETS = {
           </div>
 
           <!-- 6. ACTION FOOTER: LIVE SYNC, INVESTING.COM DIRECT LINK, GOOGLE PRO SNAPSHOT, EDIT -->
-          <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-2 flex-wrap">
+          <div class="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="grid grid-cols-1 sm:flex sm:items-center gap-2 sm:flex-wrap">
               <button
                 onclick="syncSingleStock('${stock.code}')"
-                class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500/20 to-emerald-500/20 hover:from-cyan-500/30 hover:to-emerald-500/30 text-cyan-200 border border-cyan-500/40 text-xs font-bold transition flex items-center gap-1.5"
+                class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500/20 to-emerald-500/20 hover:from-cyan-500/30 hover:to-emerald-500/30 text-cyan-200 border border-cyan-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5"
               >
                 <i class="fa-solid fa-arrows-rotate"></i>
-                <span>立即從 Investing.com 重新撈取</span>
+                <span>重新撈取即時數據</span>
               </button>
 
               <a
                 href="${getInvestingPageUrl(stock)}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition flex items-center gap-1.5"
+                class="w-full sm:w-auto px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
               >
                 <i class="fa-solid fa-arrow-up-right-from-square text-cyan-400"></i>
                 <span>開啟 Investing.com 個股頁</span>
@@ -6470,7 +6477,7 @@ const STOCK_PERF_PRESETS = {
                 href="${getGoogleCompareSearchUrl(stock)}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition flex items-center gap-1.5"
+                class="w-full sm:w-auto px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition flex items-center justify-center gap-1.5"
               >
                 <i class="fa-brands fa-google"></i>
                 <span>開啟 Google 公開研究搜尋</span>
@@ -6479,7 +6486,7 @@ const STOCK_PERF_PRESETS = {
 
             <button
               onclick="openEditModal('${stock.code}')"
-              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition flex items-center gap-1.5"
+              class="w-full sm:w-auto px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
             >
               <i class="fa-solid fa-pen-to-square"></i>
               <span>手動編輯 / 校準</span>
@@ -6489,316 +6496,9 @@ const STOCK_PERF_PRESETS = {
       `;
     }
 
-    /*************************************************************************
-     * 7. RENDER MULTI-CARD GRID & DENSE COMPARISON TABLE
-     *************************************************************************/
-    function renderKPIs() {
-      const kpiEl = document.getElementById('kpiContainer');
-      if (!kpiEl) return;
-      const validPro = stocks.filter(s => s.price > 0 && s.fairValue > 0);
-      const validAnalyst = stocks.filter(s => s.price > 0 && s.analystTarget > 0);
-
-      const avgProUpside = validPro.length > 0
-        ? validPro.reduce((acc, s) => acc + calcUpside(s.fairValue, s.price), 0) / validPro.length
-        : 0;
-      const avgAnalystUpside = validAnalyst.length > 0
-        ? validAnalyst.reduce((acc, s) => acc + calcUpside(s.analystTarget, s.price), 0) / validAnalyst.length
-        : 0;
-      const undervaluedCount = validPro.filter(s => calcUpside(s.fairValue, s.price) > 0).length;
-
-      kpiEl.innerHTML = `
-        <div class="glass-panel rounded-xl p-4 border border-slate-800 flex items-center justify-between">
-          <div>
-            <p class="text-xs text-slate-400">追蹤股票檔數</p>
-            <p class="text-2xl font-bold text-white font-mono mt-1">${stocks.length}</p>
-          </div>
-          <i class="fa-solid fa-layer-group text-cyan-400 text-xl"></i>
-        </div>
-        <div class="glass-panel rounded-xl p-4 border border-slate-800 flex items-center justify-between">
-          <div>
-            <p class="text-xs text-slate-400">平均模型參考空間</p>
-            <p class="text-2xl font-bold font-mono mt-1 ${avgProUpside >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${avgProUpside >= 0 ? '+' : ''}${avgProUpside.toFixed(1)}%</p>
-          </div>
-          <i class="fa-solid fa-scale-balanced text-emerald-400 text-xl"></i>
-        </div>
-        <div class="glass-panel rounded-xl p-4 border border-slate-800 flex items-center justify-between">
-          <div>
-            <p class="text-xs text-slate-400">分析師平均目標空間</p>
-            <p class="text-2xl font-bold font-mono mt-1 ${avgAnalystUpside >= 0 ? 'text-cyan-400' : 'text-rose-400'}">${avgAnalystUpside >= 0 ? '+' : ''}${avgAnalystUpside.toFixed(1)}%</p>
-          </div>
-          <i class="fa-solid fa-bullseye text-cyan-400 text-xl"></i>
-        </div>
-        <div class="glass-panel rounded-xl p-4 border border-slate-800 flex items-center justify-between">
-          <div>
-            <p class="text-xs text-slate-400">低於模型參考價 (折價) 標的</p>
-            <p class="text-2xl font-bold text-amber-400 font-mono mt-1">${undervaluedCount} / ${validPro.length}</p>
-          </div>
-          <i class="fa-solid fa-gem text-amber-400 text-xl"></i>
-        </div>
-      `;
-    }
-
-    function renderCardsGrid() {
-      const container = document.getElementById('cardsGridInner');
-      if (!container) return;
-
-      container.innerHTML = stocks.map(stock => {
-        const cur = stock.currency || 'NT$';
-        const proUpside = calcUpside(stock.fairValue, stock.price);
-        const analystUpside = calcUpside(stock.analystTarget, stock.price);
-        const perf = getStockPerf(stock);
-
-        return `
-          <article class="glass-panel rounded-2xl p-5 card-glow flex flex-col justify-between space-y-4">
-            <div class="flex items-start justify-between border-b border-slate-800 pb-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-mono font-bold text-lg text-cyan-400">${stock.code}</span>
-                  <h3 class="font-bold text-lg text-white">${stock.name}</h3>
-                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">${stock.market}</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-1">${stock.lastUpdated || ''}</p>
-              </div>
-              <div class="text-right">
-                <div class="text-[11px] text-slate-400">即時成交價</div>
-                <div class="text-2xl font-bold font-mono text-white">${cur}${formatNumber(stock.price)}</div>
-              </div>
-            </div>
-
-            <!-- 5-Metric Performance Strip -->
-            <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800 space-y-2">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="text-slate-400 font-semibold flex items-center gap-1">
-                  <i class="fa-solid fa-chart-line text-cyan-400"></i>
-                  <span>個股區間表現 (Performance)</span>
-                </span>
-                <span class="text-[10px] text-slate-500 font-mono">台股標準: ▲紅漲 ▼綠跌</span>
-              </div>
-              <div class="grid grid-cols-5 gap-1.5 text-center">
-                <div class="bg-slate-900 rounded p-1.5 border border-cyan-500/40">
-                  <div class="text-[10px] text-cyan-300 font-semibold flex items-center justify-center gap-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
-                    <span>即時當天</span>
-                  </div>
-                  <div class="mt-0.5">${formatPerfBadge(perf.d1, true, getLimitState(stock))}</div>
-                </div>
-                <div class="bg-slate-900 rounded p-1.5 border border-slate-800/80">
-                  <div class="text-[10px] text-slate-400">近1週</div>
-                  <div class="mt-0.5">${formatPerfBadge(perf.w1)}</div>
-                </div>
-                <div class="bg-slate-900 rounded p-1.5 border border-slate-800/80">
-                  <div class="text-[10px] text-slate-400">近1月</div>
-                  <div class="mt-0.5">${formatPerfBadge(perf.m1)}</div>
-                </div>
-                <div class="bg-slate-900 rounded p-1.5 border border-slate-800/80">
-                  <div class="text-[10px] text-slate-400">近1季</div>
-                  <div class="mt-0.5">${formatPerfBadge(perf.q1)}</div>
-                </div>
-                <div class="bg-slate-900 rounded p-1.5 border border-slate-800/80">
-                  <div class="text-[10px] text-slate-400">近1年</div>
-                  <div class="mt-0.5">${formatPerfBadge(perf.y1)}</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div class="bg-slate-900/90 border border-emerald-500/30 rounded-xl p-3.5">
-                <div class="text-xs text-emerald-300 font-semibold">學術多模型參考價</div>
-                <div class="flex items-baseline justify-between mt-1.5">
-                  <span class="text-xl font-bold font-mono text-white">${stock.fairValue > 0 ? `${cur}${formatNumber(stock.fairValue)}` : '—'}</span>
-                  ${proUpside !== null ? `<span class="text-xs font-mono font-bold ${proUpside >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${proUpside >= 0 ? '+' : ''}${proUpside.toFixed(1)}%</span>` : ''}
-                </div>
-                <div class="text-[10px] text-slate-400 font-mono mt-1">區間: ${stock.fairRange || '—'}</div>
-              </div>
-
-              <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-3.5">
-                <div class="text-xs text-cyan-300 font-semibold">分析師預估價 (Target)</div>
-                <div class="flex items-baseline justify-between mt-1.5">
-                  <span class="text-xl font-bold font-mono text-white">${stock.analystTarget > 0 ? `${cur}${formatNumber(stock.analystTarget)}` : '—'}</span>
-                  ${analystUpside !== null ? `<span class="text-xs font-mono font-bold ${analystUpside >= 0 ? 'text-cyan-400' : 'text-rose-400'}">${analystUpside >= 0 ? '+' : ''}${analystUpside.toFixed(1)}%</span>` : ''}
-                </div>
-                <div class="text-[10px] text-slate-400 font-mono mt-1">區間: ${stock.analystRange || '—'}</div>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
-              <button onclick="selectedCode='${stock.code}'; switchLayout('split');" class="text-cyan-400 hover:text-cyan-300 font-semibold">
-                <i class="fa-solid fa-magnifying-glass-plus mr-1"></i>開啟右側詳細檢視
-              </button>
-              <div class="flex items-center gap-2">
-                <button onclick="syncSingleStock('${stock.code}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
-                  <i class="fa-solid fa-arrows-rotate mr-1"></i>重撈
-                </button>
-                <button onclick="openEditModal('${stock.code}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">編輯</button>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    function renderComparisonTable() {
-      const thead = document.getElementById('comparisonTableHead');
-      const tbody = document.getElementById('comparisonTableBody');
-      const badge = document.getElementById('tableStockCountBadge');
-      if (badge) badge.textContent = `${stocks.length} 檔股票`;
-
-      if (thead) {
-        if (showPerfCols) {
-          thead.innerHTML = `
-            <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              <th class="py-3.5 px-3 cursor-pointer hover:text-cyan-300" onclick="sortByColumn('code')">代碼 / 名稱 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-3 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('price')">即時股價 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-2.5 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('perf.d1')" title="即時當天盤中漲跌幅 (台股紅漲綠跌)"><span class="inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse mr-1"></span>即時當天 % <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3.5 px-2.5 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('perf.w1')" title="近 1 週報酬率">近1週 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3.5 px-2.5 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('perf.m1')" title="近 1 月報酬率">近1月 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3.5 px-2.5 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('perf.q1')" title="近 1 季報酬率">近1季 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3.5 px-2.5 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('perf.y1')" title="近 1 年報酬率">近1年 <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3.5 px-3 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('fairValue')" title="公開財報學術多模型估算參考價">模型參考價 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-3 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('proUpside')">模型空間 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-3 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('analystTarget')">外資預估價 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-3 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('analystUpside')">外資空間 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('peNum')">P/E <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3.5 px-2 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('pbNum')">P/B <i class="fa-solid fa-sort ml-0.5"></i></th>
-              <th class="py-3.5 px-3 text-center">明細 / 操作</th>
-            </tr>
-          `;
-        } else {
-          thead.innerHTML = `
-            <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              <th class="py-3.5 px-4 cursor-pointer hover:text-cyan-300" onclick="sortByColumn('code')">代碼 / 名稱 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-4 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('price')">即時股價 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-4 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('fairValue')" title="公開財報學術多模型估算參考價">學術模型參考價 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-4 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('proUpside')">模型空間 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-4 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('analystTarget')">分析師預估價 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-4 text-right cursor-pointer hover:text-cyan-300" onclick="sortByColumn('analystUpside')">分析師空間 <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-3 text-center">分析師共識</th>
-              <th class="py-3.5 px-3 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('peNum')">本益比 P/E <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-3 text-center cursor-pointer hover:text-cyan-300" onclick="sortByColumn('pbNum')">股價淨值比 P/B <i class="fa-solid fa-sort ml-1"></i></th>
-              <th class="py-3.5 px-4 text-center">明細 / 操作</th>
-            </tr>
-          `;
-        }
-      }
-
-      if (!tbody) return;
-
-      tbody.innerHTML = stocks.map(stock => {
-        const cur = stock.currency || 'NT$';
-        const proUpside = calcUpside(stock.fairValue, stock.price);
-        const analystUpside = calcUpside(stock.analystTarget, stock.price);
-        const perf = getStockPerf(stock);
-        const isExpanded = expandedRows.has(stock.code);
-
-        const mainRow = `
-          <tr class="hover:bg-slate-800/40 transition cursor-pointer ${isExpanded ? 'bg-slate-800/30' : ''}" onclick="selectedCode='${stock.code}'; switchLayout('split');">
-            <td class="py-3.5 px-3">
-              <div class="flex items-center gap-1.5">
-                <button onclick="toggleRowExpand('${stock.code}', event)" class="w-5 h-5 rounded flex items-center justify-center hover:bg-slate-700 text-slate-400 hover:text-cyan-300 transition shrink-0" title="展開/折疊即時盤況與表現明細">
-                  <i class="fa-solid ${isExpanded ? 'fa-chevron-down text-cyan-400' : 'fa-chevron-right text-[10px]'}"></i>
-                </button>
-                <span class="font-mono font-bold text-cyan-400">${stock.code}</span>
-                <span class="font-semibold text-white truncate max-w-[100px] sm:max-w-none">${stock.name}</span>
-                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">${stock.market}</span>
-              </div>
-            </td>
-            <td class="py-3.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap">
-              <div>${cur}${formatNumber(stock.price)}</div>
-              ${stock.prevClose > 0 ? `<div class="text-[10px] text-slate-500 font-normal">昨收 ${formatNumber(stock.prevClose)}</div>` : ''}
-            </td>
-            ${showPerfCols ? `
-              <td class="py-3.5 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.d1, true, getLimitState(stock))}</td>
-              <td class="py-3.5 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.w1)}</td>
-              <td class="py-3.5 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.m1)}</td>
-              <td class="py-3.5 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.q1)}</td>
-              <td class="py-3.5 px-2 text-center font-mono whitespace-nowrap">${formatPerfBadge(perf.y1)}</td>
-            ` : ''}
-            <td class="py-3.5 px-3 text-right font-mono text-emerald-300 font-semibold whitespace-nowrap">${stock.fairValue > 0 ? `${cur}${formatNumber(stock.fairValue)}` : '—'}</td>
-            <td class="py-3.5 px-3 text-right font-mono font-bold whitespace-nowrap ${proUpside >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${proUpside !== null ? `${proUpside >= 0 ? '+' : ''}${proUpside.toFixed(1)}%` : '—'}</td>
-            <td class="py-3.5 px-3 text-right font-mono text-cyan-300 font-semibold whitespace-nowrap">${stock.analystTarget > 0 ? `${cur}${formatNumber(stock.analystTarget)}` : '—'}</td>
-            <td class="py-3.5 px-3 text-right font-mono font-bold whitespace-nowrap ${analystUpside >= 0 ? 'text-cyan-400' : 'text-rose-400'}">${analystUpside !== null ? `${analystUpside >= 0 ? '+' : ''}${analystUpside.toFixed(1)}%` : '—'}</td>
-            ${!showPerfCols ? `<td class="py-3.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs bg-cyan-500/15 text-cyan-300">${stock.consensusLabel || '買入'}</span></td>` : ''}
-            <td class="py-3.5 px-2 text-center font-mono text-slate-200">${stock.pe || '—'}</td>
-            <td class="py-3.5 px-2 text-center font-mono text-slate-200">${stock.pb || '—'}</td>
-            <td class="py-3.5 px-3 text-center" onclick="event.stopPropagation();">
-              <div class="flex items-center justify-center gap-1">
-                <button onclick="toggleRowExpand('${stock.code}', event)" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs" title="${isExpanded ? '收起明細' : '展開明細'}">
-                  <i class="fa-solid ${isExpanded ? 'fa-compress' : 'fa-chart-simple text-cyan-400'}"></i>
-                </button>
-                <button onclick="syncSingleStock('${stock.code}')" class="p-1.5 rounded-lg bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/30 text-xs" title="重新撈取"><i class="fa-solid fa-arrows-rotate"></i></button>
-                <button onclick="openEditModal('${stock.code}')" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs" title="編輯"><i class="fa-solid fa-pen"></i></button>
-                <button onclick="removeStock('${stock.code}', event)" class="p-1.5 rounded-lg bg-slate-900 text-slate-500 hover:text-rose-400 text-xs" title="刪除"><i class="fa-solid fa-trash"></i></button>
-              </div>
-            </td>
-          </tr>
-        `;
-
-        if (!isExpanded) return mainRow;
-
-        const subRow = `
-          <tr class="bg-slate-900/95 border-b border-cyan-500/30">
-            <td colspan="${showPerfCols ? 14 : 10}" class="p-4" onclick="event.stopPropagation();">
-              <div class="bg-slate-950/80 rounded-xl p-4 border border-slate-800 space-y-3">
-                <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-800/80">
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-white text-sm">${stock.name} (${stock.code}) 即時盤況與多週期表現明細</span>
-                    <span class="text-xs text-slate-400">昨收: ${cur}${formatNumber(stock.prevClose || stock.price)}</span>
-                    <span class="text-xs text-slate-400">今日區間: ${cur}${formatNumber(stock.dayLow || stock.price)} ~ ${cur}${formatNumber(stock.dayHigh || stock.price)}</span>
-                  </div>
-                  <span class="text-[11px] text-slate-400 font-mono">台股標準: ▲紅漲 ▼綠跌</span>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                  <div class="bg-slate-900/90 rounded-lg p-2.5 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 1 日 (1D)</div>
-                    <div class="mt-1">${formatPerfBadge(perf.d1, true, getLimitState(stock))}</div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">今日漲跌</div>
-                  </div>
-                  <div class="bg-slate-900/90 rounded-lg p-2.5 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 1 週 (1W)</div>
-                    <div class="mt-1">${formatPerfBadge(perf.w1)}</div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">5 日走勢</div>
-                  </div>
-                  <div class="bg-slate-900/90 rounded-lg p-2.5 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 1 月 (1M)</div>
-                    <div class="mt-1">${formatPerfBadge(perf.m1)}</div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">20 日月線</div>
-                  </div>
-                  <div class="bg-slate-900/90 rounded-lg p-2.5 border border-slate-800 text-center">
-                    <div class="text-[11px] text-slate-400">近 1 季 (1Q)</div>
-                    <div class="mt-1">${formatPerfBadge(perf.q1)}</div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">60 日季線</div>
-                  </div>
-                  <div class="bg-slate-900/90 rounded-lg p-2.5 border border-slate-800 text-center col-span-2 sm:col-span-1">
-                    <div class="text-[11px] text-slate-400">近 1 年 (1Y)</div>
-                    <div class="mt-1">${formatPerfBadge(perf.y1)}</div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">250 日年線</div>
-                  </div>
-                </div>
-                <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
-                  <div class="text-slate-400 flex items-center gap-3 font-mono">
-                    <span>52週最高: ${cur}${formatNumber(stock.week52High || stock.price)}</span>
-                    <span>52週最低: ${cur}${formatNumber(stock.week52Low || stock.price)}</span>
-                  </div>
-                  <button onclick="selectedCode='${stock.code}'; switchLayout('split');" class="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1">
-                    <span>前往右側詳細儀表板檢視完整模型</span>
-                    <i class="fa-solid fa-arrow-right"></i>
-                  </button>
-                </div>
-              </div>
-            </td>
-          </tr>
-        `;
-
-        return mainRow + subRow;
-      }).join('');
-    }
-
     function renderApp() {
       renderWatchlistSidebar();
       renderRightDetailPanel();
-      renderKPIs();
-      renderCardsGrid();
-      renderComparisonTable();
       updateCommunityCountBadge();
       if (currentLayout === 'leaderboard') {
         renderLeaderboard();
@@ -6824,10 +6524,10 @@ const STOCK_PERF_PRESETS = {
       const btnTop100 = document.getElementById('btnScopeTop100Cap');
       const btnAll = document.getElementById('btnScopeAll');
 
-      const activeTop50 = 'px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-amber-500/25 text-amber-300 border border-amber-500/50 shadow-sm';
-      const activeTop100 = 'px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm';
-      const activeAll = 'px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm';
-      const inactiveBtn = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent';
+      const activeTop50 = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-amber-500/25 text-amber-300 border border-amber-500/50 shadow-sm';
+      const activeTop100 = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm';
+      const activeAll = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm';
+      const inactiveBtn = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200 border border-transparent';
 
       if (btnTop50) btnTop50.className = scope === 'top50cap' ? activeTop50 : inactiveBtn;
       if (btnTop100) btnTop100.className = scope === 'top100cap' ? activeTop100 : inactiveBtn;
@@ -6870,11 +6570,11 @@ const STOCK_PERF_PRESETS = {
       const btnMarketCap = document.getElementById('btnLbMarketCap');
       const btnCommunity = document.getElementById('btnLbCommunity');
 
-      const activeFair = 'flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm';
-      const activeAnalyst = 'flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm';
-      const activeMarketCap = 'flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 shadow-sm';
-      const activeCommunity = 'flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm';
-      const inactiveBtn = 'flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200';
+      const activeFair = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm';
+      const activeAnalyst = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm';
+      const activeMarketCap = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 shadow-sm';
+      const activeCommunity = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm';
+      const inactiveBtn = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200';
 
       if (btnFair) btnFair.className = mode === 'fairValue' ? activeFair : inactiveBtn;
       if (btnAnalyst) btnAnalyst.className = mode === 'analyst' ? activeAnalyst : inactiveBtn;
@@ -6913,8 +6613,8 @@ const STOCK_PERF_PRESETS = {
       const btnText = document.getElementById('toggleLbPerfBtnText');
       if (btnText) {
         btnText.textContent = showLbPerf
-          ? '區間表現：已展開 (當天即時/週/月/季/年)'
-          : '區間表現：已隱藏 (點擊展開)';
+          ? '區間表現：開'
+          : '區間表現：關';
       }
       renderLeaderboard();
     }
@@ -6926,15 +6626,22 @@ const STOCK_PERF_PRESETS = {
       const btnText = document.getElementById('toggleLbDiscountOnlyBtnText');
       if (btn && btnText) {
         if (lbFilterDiscountOnly) {
-          btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition flex items-center gap-1 shrink-0 text-xs font-semibold';
-          btnText.innerHTML = '估值：僅看折價股 (Upside > 0%)';
+          btn.className = 'px-2.5 py-1.5 sm:py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs font-semibold';
+          btnText.innerHTML = '估值：僅折價股';
           showToast('🔍 已啟用折價篩選：僅顯示具有公允折價上漲空間的標的', 'info');
         } else {
-          btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-xs font-semibold';
-          btnText.innerHTML = '估值：全部標的 (全數顯示)';
+          btn.className = 'px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] sm:text-xs font-semibold';
+          btnText.innerHTML = '估值：全部標的';
           showToast('📋 已切換為顯示全部標的（包含超值折價、公允與溢價股）', 'info');
         }
       }
+      renderLeaderboard();
+    }
+
+    function handleMobileLeaderboardSort(col) {
+      lbSortCol = col || 'default';
+      lbSortDirection = (col === 'pe' || col === 'pb') ? 1 : -1;
+      lbPage = 1;
       renderLeaderboard();
     }
 
@@ -6945,6 +6652,8 @@ const STOCK_PERF_PRESETS = {
         lbSortCol = col;
         lbSortDirection = -1;
       }
+      const mobSel = document.getElementById('lbMobileSortSelect');
+      if (mobSel) mobSel.value = ['default','upside','perf.d1','marketCap','price','pe','pb'].includes(lbSortCol) ? lbSortCol : 'default';
       renderLeaderboard();
     }
 
@@ -7030,9 +6739,10 @@ const STOCK_PERF_PRESETS = {
     function renderLeaderboard() {
       const thead = document.getElementById('leaderboardTableHead');
       const tbody = document.getElementById('leaderboardTableBody');
+      const mobileList = document.getElementById('leaderboardMobileList');
       const paginationInfo = document.getElementById('leaderboardPaginationInfo');
       const paginationButtons = document.getElementById('leaderboardPaginationButtons');
-      if (!tbody) return;
+      if (!tbody && !mobileList) return;
 
       let pool = getCombinedStockPool();
 
@@ -7304,6 +7014,153 @@ const STOCK_PERF_PRESETS = {
         }).join('');
       }
 
+      // Render Mobile Leaderboard Card List (Zero Horizontal Scroll)
+      if (mobileList) {
+        const targetLabelShort = lbMode === 'analyst' ? '分析師目標價' : '模型參考價';
+        const upsideLabelShort = lbMode === 'analyst' ? '看漲空間' : '折價空間';
+
+        if (pageItems.length === 0) {
+          mobileList.innerHTML = `
+            <div class="py-10 px-4 text-center text-slate-500 text-xs">
+              <i class="fa-solid fa-magnifying-glass text-2xl mb-2 text-slate-600 block"></i>
+              查無符合條件的股票，請嘗試其他關鍵字或切換子榜單。
+            </div>
+          `;
+        } else {
+          mobileList.innerHTML = pageItems.map((stock, idx) => {
+            const rank = startIndex + idx + 1;
+            let rankBadge = '';
+            if (rank === 1) {
+              rankBadge = `<span class="inline-flex items-center justify-center px-2 h-6 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40 text-[11px] shrink-0">🥇 1</span>`;
+            } else if (rank === 2) {
+              rankBadge = `<span class="inline-flex items-center justify-center px-2 h-6 rounded-full bg-slate-300/20 text-slate-200 font-bold border border-slate-300/40 text-[11px] shrink-0">🥈 2</span>`;
+            } else if (rank === 3) {
+              rankBadge = `<span class="inline-flex items-center justify-center px-2 h-6 rounded-full bg-amber-700/20 text-amber-400 font-bold border border-amber-700/40 text-[11px] shrink-0">🥉 3</span>`;
+            } else {
+              rankBadge = `<span class="inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-lg bg-slate-800 text-cyan-300 font-bold border border-slate-700 text-[11px] font-mono shrink-0">#${rank}</span>`;
+            }
+
+            const hasValuation = stock.activeUpside !== undefined && stock.activeUpside !== null && stock.activeUpside !== -999 && stock.activeTarget > 0;
+            const upside = hasValuation ? stock.activeUpside : 0;
+            const isPositive = hasValuation && upside > 0;
+            const isNegative = hasValuation && upside < 0;
+            const barWidth = hasValuation ? Math.min(100, Math.max(6, Math.abs(upside))) : 0;
+            const isInWatchlist = stocks.some(s => s.code === stock.code);
+            const perf = getStockPerf(stock);
+            const cur = stock.currency || 'NT$';
+
+            let diagStatus = '';
+            if (!hasValuation) {
+              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-400 border border-slate-700 shrink-0">未提供</span>`;
+            } else if (upside >= 20) {
+              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">深度低估</span>`;
+            } else if (upside >= 10) {
+              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">定價過低</span>`;
+            } else if (upside >= 0) {
+              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 shrink-0">價格公允</span>`;
+            } else {
+              diagStatus = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-500/10 text-rose-300 border border-rose-500/20 shrink-0">定價過高</span>`;
+            }
+
+            const fmtMiniPerf = (val) => {
+              if (val === null || val === undefined || isNaN(val)) return '<span class="text-slate-500">—</span>';
+              const cls = val > 0 ? 'text-rose-400' : (val < 0 ? 'text-emerald-400' : 'text-slate-400');
+              return `<span class="${cls} font-mono font-bold">${val > 0 ? '+' : ''}${val.toFixed(1)}%</span>`;
+            };
+
+            return `
+              <div class="p-3.5 space-y-2.5 hover:bg-slate-800/30 transition">
+                <!-- Row 1: Rank + Stock Name + Diagnosis -->
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0" onclick="viewStockInDetail('${stock.code}')">
+                    ${rankBadge}
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono font-bold text-sm text-cyan-300">${stock.code}</span>
+                        <span class="font-bold text-sm text-white truncate">${stock.name}</span>
+                        <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 font-mono shrink-0">${stock.market || 'TWSE'}</span>
+                      </div>
+                    </div>
+                  </div>
+                  ${diagStatus}
+                </div>
+
+                <!-- Row 2: 3 Key Valuation Metrics -->
+                <div class="grid grid-cols-3 gap-2 bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+                  <div class="min-w-0">
+                    <div class="text-[10px] text-slate-400">最新股價</div>
+                    <div class="font-mono font-bold text-sm text-white truncate">${cur}${formatNumber(stock.price)}</div>
+                    <div class="mt-0.5 text-[10px]">${fmtMiniPerf(perf.d1)}</div>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-[10px] text-slate-400">${targetLabelShort}</div>
+                    <div class="font-mono font-bold text-sm text-cyan-300 truncate">${hasValuation ? `${cur}${formatNumber(stock.activeTarget)}` : '—'}</div>
+                    <div class="text-[10px] text-slate-500 font-mono truncate">${stock.marketCap ? `${stock.marketCap}` : ''}</div>
+                  </div>
+                  <div class="text-right min-w-0">
+                    <div class="text-[10px] text-slate-400">${upsideLabelShort}</div>
+                    <div class="font-mono font-bold text-sm ${!hasValuation ? 'text-slate-500' : (isPositive ? 'text-emerald-400' : (isNegative ? 'text-rose-400' : 'text-slate-300'))}">
+                      ${!hasValuation ? '—' : (isPositive ? '+' + upside.toFixed(1) + '%' : (isNegative ? upside.toFixed(1) + '%' : '0.0%'))}
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+                      <div class="h-full ${!hasValuation ? 'bg-slate-800' : (isPositive ? 'bg-gradient-to-r from-emerald-500 to-cyan-400' : (isNegative ? 'bg-rose-500/60' : 'bg-slate-600'))} rounded-full" style="width: ${barWidth}%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                ${showLbPerf ? `
+                  <!-- Row 3: Compact 5-Period Performance Strip -->
+                  <div class="grid grid-cols-5 gap-1 text-center bg-slate-900/70 rounded-lg p-1.5 border border-slate-800/70 text-[10px]">
+                    <div><div class="text-slate-500">當日</div>${fmtMiniPerf(perf.d1)}</div>
+                    <div><div class="text-slate-500">1週</div>${fmtMiniPerf(perf.w1)}</div>
+                    <div><div class="text-slate-500">1月</div>${fmtMiniPerf(perf.m1)}</div>
+                    <div><div class="text-slate-500">1季</div>${fmtMiniPerf(perf.q1)}</div>
+                    <div><div class="text-slate-500">1年</div>${fmtMiniPerf(perf.y1)}</div>
+                  </div>
+                ` : ''}
+
+                <!-- Row 4: P/E, P/B + Tap-Friendly Action Buttons -->
+                <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                  <div class="text-slate-400 font-mono flex items-center gap-2.5">
+                    <span>P/E <strong class="text-slate-200">${stock.pe || '—'}</strong></span>
+                    <span>P/B <strong class="text-slate-200">${stock.pb || '—'}</strong></span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                      onclick="viewStockInDetail('${stock.code}')"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-medium transition flex items-center gap-1"
+                    >
+                      <i class="fa-solid fa-magnifying-glass text-[10px]"></i>
+                      <span>詳情</span>
+                    </button>
+                    <button
+                      onclick="syncLeaderboardStock('${stock.code}', this)"
+                      class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs transition"
+                      title="即時同步最新行情"
+                    >
+                      <i class="fa-solid fa-rotate text-cyan-400 text-[11px]"></i>
+                    </button>
+                    ${isInWatchlist ? `
+                      <span class="px-2 py-1.5 rounded-lg text-emerald-400 text-xs font-medium border border-emerald-500/20 bg-emerald-500/10" title="已在自選清單">
+                        <i class="fa-solid fa-check"></i>
+                      </span>
+                    ` : `
+                      <button
+                        onclick="addStockToRadar('${stock.code}')"
+                        class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold transition flex items-center gap-1"
+                      >
+                        <i class="fa-solid fa-plus text-[10px]"></i>
+                        <span>追蹤</span>
+                      </button>
+                    `}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
       // Render Pagination Info
       const scopeDesc = lbScope === 'top50cap' ? '臺灣 50 核心 (市值前 50 大)' : (lbScope === 'top100cap' ? '台股市值前 100 大' : '全市場標的庫');
       const filterDesc = lbFilterDiscountOnly ? '｜ 篩選：僅看折價超值股 (Upside > 0%)' : '｜ 完整清單（包含超值折價、價格公允與溢價股）';
@@ -7497,58 +7354,31 @@ const STOCK_PERF_PRESETS = {
     }
 
     /*************************************************************************
-     * 8. LAYOUT SWITCHING, SORTING, MODALS & EXPORT
+     * 8. LAYOUT SWITCHING, MODALS & EXPORT
      *************************************************************************/
     function switchLayout(mode) {
-      currentLayout = mode;
+      const safeMode = mode === 'leaderboard' ? 'leaderboard' : 'split';
+      currentLayout = safeMode;
       const splitEl = document.getElementById('splitViewContainer');
       const leaderboardEl = document.getElementById('leaderboardViewContainer');
-      const cardsEl = document.getElementById('cardsViewContainer');
-      const tableEl = document.getElementById('tableViewContainer');
 
       const tabSplit = document.getElementById('tabSplit');
       const tabLeaderboard = document.getElementById('tabLeaderboard');
-      const tabCards = document.getElementById('tabCards');
-      const tabTable = document.getElementById('tabTable');
 
-      const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
-      const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200';
+      const activeClass = 'px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+      const inactiveClass = 'px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent';
 
-      if (splitEl) splitEl.classList.toggle('hidden', mode !== 'split');
-      if (leaderboardEl) leaderboardEl.classList.toggle('hidden', mode !== 'leaderboard');
-      if (cardsEl) cardsEl.classList.toggle('hidden', mode !== 'cards');
-      if (tableEl) tableEl.classList.toggle('hidden', mode !== 'table');
+      if (splitEl) splitEl.classList.toggle('hidden', safeMode !== 'split');
+      if (leaderboardEl) leaderboardEl.classList.toggle('hidden', safeMode !== 'leaderboard');
 
-      if (tabSplit) tabSplit.className = mode === 'split' ? activeClass : inactiveClass;
-      if (tabLeaderboard) tabLeaderboard.className = mode === 'leaderboard' ? activeClass : inactiveClass;
-      if (tabCards) tabCards.className = mode === 'cards' ? activeClass : inactiveClass;
-      if (tabTable) tabTable.className = mode === 'table' ? activeClass : inactiveClass;
+      if (tabSplit) tabSplit.className = safeMode === 'split' ? activeClass : inactiveClass;
+      if (tabLeaderboard) tabLeaderboard.className = safeMode === 'leaderboard' ? activeClass : inactiveClass;
 
-      if (mode === 'leaderboard') {
+      if (safeMode === 'leaderboard') {
         renderLeaderboard();
         // 切換進入排行榜時自動觸發盤中即時報價連線，確保數據維持最新
         syncLiveQuotes(false);
       }
-    }
-
-    let tableSortDirection = -1;
-    function sortByColumn(col) {
-      tableSortDirection *= -1;
-      stocks.sort((a, b) => {
-        if (col === 'code') return a.code.localeCompare(b.code) * tableSortDirection;
-        if (col.startsWith('perf.')) {
-          const key = col.split('.')[1];
-          const pA = getStockPerf(a)[key] ?? -999;
-          const pB = getStockPerf(b)[key] ?? -999;
-          return (pA - pB) * tableSortDirection;
-        }
-        if (col === 'proUpside') return ((calcUpside(a.fairValue, a.price) ?? -999) - (calcUpside(b.fairValue, b.price) ?? -999)) * tableSortDirection;
-        if (col === 'analystUpside') return ((calcUpside(a.analystTarget, a.price) ?? -999) - (calcUpside(b.analystTarget, b.price) ?? -999)) * tableSortDirection;
-        if (col === 'peNum') return (parseNum(a.pe) - parseNum(b.pe)) * tableSortDirection;
-        if (col === 'pbNum') return (parseNum(a.pb) - parseNum(b.pb)) * tableSortDirection;
-        return ((parseFloat(a[col]) || 0) - (parseFloat(b[col]) || 0)) * tableSortDirection;
-      });
-      renderApp();
     }
 
     function openEditModal(code) {
