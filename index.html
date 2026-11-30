@@ -319,9 +319,9 @@
           </div>
         </div>
 
-        <!-- Filter & Quick Add Toggle -->
-        <div class="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-slate-800/80">
-          <div class="relative flex-1 min-w-[160px] max-w-xs">
+        <!-- Filter & Sort Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
+          <div class="relative flex-1 sm:max-w-xs">
             <i class="fa-solid fa-filter text-slate-500 text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2"></i>
             <input
               id="sidebarSearch"
@@ -331,7 +331,37 @@
               class="w-full bg-slate-950/90 border border-slate-800 rounded-lg pl-7 pr-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-mono"
             />
           </div>
-          <div class="text-[11px] text-slate-400">點股票方格看詳細指標・點右上角 <span class="text-rose-400 font-bold">✕</span> 刪除</div>
+          <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-1 sm:flex-none">
+              <i class="fa-solid fa-arrow-down-wide-short text-cyan-400 text-xs shrink-0"></i>
+              <select
+                id="wlSortSelect"
+                onchange="handleWatchlistSortChange(this.value)"
+                class="flex-1 sm:flex-none bg-slate-950/90 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400 cursor-pointer"
+                title="選擇自選股排序依據"
+              >
+                <option value="default">排序：預設順序</option>
+                <option value="fairUpside">💎 模型價差空間 (%)</option>
+                <option value="analystUpside">🎯 分析師價差空間 (%)</option>
+                <option value="d1">📈 當日漲跌幅 (%)</option>
+                <option value="price">💰 現價</option>
+                <option value="fairValue">模型參考價</option>
+                <option value="analystTarget">分析師目標價</option>
+                <option value="pe">本益比 (P/E)</option>
+                <option value="pb">淨值比 (P/B)</option>
+                <option value="code">股票代碼</option>
+              </select>
+            </div>
+            <button
+              id="wlSortDirBtn"
+              onclick="toggleWatchlistSortDir()"
+              class="hidden px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-[11px] font-mono font-semibold transition flex items-center gap-1 shrink-0"
+              title="切換由高到低／由低到高"
+            >
+              <i id="wlSortDirIcon" class="fa-solid fa-arrow-down"></i>
+              <span id="wlSortDirText">高→低</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -6035,6 +6065,78 @@ const STOCK_PERF_PRESETS = {
       return html;
     }
 
+    const WL_SORT_STORAGE_KEY = 'investing_live_radar_wl_sort_v1';
+    let wlSortBy = 'default';
+    let wlSortDir = -1; // -1: high -> low (desc), 1: low -> high (asc)
+
+    try {
+      const savedSort = JSON.parse(localStorage.getItem(WL_SORT_STORAGE_KEY) || 'null');
+      if (savedSort && savedSort.by) {
+        wlSortBy = savedSort.by;
+        wlSortDir = savedSort.dir === 1 ? 1 : -1;
+      }
+    } catch (e) {}
+
+    function saveWatchlistSortPref() {
+      try {
+        localStorage.setItem(WL_SORT_STORAGE_KEY, JSON.stringify({ by: wlSortBy, dir: wlSortDir }));
+      } catch (e) {}
+    }
+
+    function updateWatchlistSortUI() {
+      const sel = document.getElementById('wlSortSelect');
+      const dirBtn = document.getElementById('wlSortDirBtn');
+      const dirIcon = document.getElementById('wlSortDirIcon');
+      const dirText = document.getElementById('wlSortDirText');
+      if (sel) sel.value = wlSortBy;
+      if (dirBtn) {
+        dirBtn.classList.toggle('hidden', wlSortBy === 'default');
+      }
+      if (dirIcon) {
+        dirIcon.className = wlSortDir === -1 ? 'fa-solid fa-arrow-down' : 'fa-solid fa-arrow-up';
+      }
+      if (dirText) {
+        dirText.textContent = wlSortDir === -1 ? '高→低' : '低→高';
+      }
+    }
+
+    function handleWatchlistSortChange(val) {
+      wlSortBy = val || 'default';
+      // P/E, P/B, code default ascending (low -> high); upsides & prices default descending (high -> low)
+      wlSortDir = ['pe', 'pb', 'code'].includes(wlSortBy) ? 1 : -1;
+      wlPage = 1;
+      saveWatchlistSortPref();
+      updateWatchlistSortUI();
+      renderWatchlistGrid();
+    }
+
+    function toggleWatchlistSortDir() {
+      if (wlSortBy === 'default') return;
+      wlSortDir *= -1;
+      wlPage = 1;
+      saveWatchlistSortPref();
+      updateWatchlistSortUI();
+      renderWatchlistGrid();
+    }
+
+    function getWatchlistSortMetric(s, key) {
+      if (key === 'fairUpside') return calcUpside(s.fairValue, s.price);
+      if (key === 'analystUpside') return calcUpside(s.analystTarget, s.price);
+      if (key === 'd1') return (s.price > 0 && s.prevClose > 0) ? ((s.price - s.prevClose) / s.prevClose * 100) : null;
+      if (key === 'price') return (s.price > 0) ? Number(s.price) : null;
+      if (key === 'fairValue') return (s.fairValue > 0) ? Number(s.fairValue) : null;
+      if (key === 'analystTarget') return (s.analystTarget > 0) ? Number(s.analystTarget) : null;
+      if (key === 'pe') {
+        const v = parseNum(s.pe);
+        return v > 0 ? v : null;
+      }
+      if (key === 'pb') {
+        const v = parseNum(s.pb);
+        return v > 0 ? v : null;
+      }
+      return null;
+    }
+
     function changeWatchlistPage(newPage) {
       wlPage = Math.max(1, Math.min(WL_MAX_PAGES, newPage));
       renderWatchlistGrid();
@@ -6050,14 +6152,32 @@ const STOCK_PERF_PRESETS = {
 
       if (countEl) countEl.textContent = stocks.length;
       if (homeCountEl) homeCountEl.textContent = stocks.length;
+      updateWatchlistSortUI();
       if (!grid) return;
 
       const filterQ = (document.getElementById('sidebarSearch')?.value || '').trim().toLowerCase();
       const cappedStocks = stocks.slice(0, WL_MAX_ITEMS);
-      const filtered = cappedStocks.filter(s => {
+      let filtered = cappedStocks.filter(s => {
         if (!filterQ) return true;
         return s.code.toLowerCase().includes(filterQ) || (s.name || '').toLowerCase().includes(filterQ);
       });
+
+      // Apply user-selected sorting (missing metrics always placed at the end)
+      if (wlSortBy !== 'default') {
+        filtered = [...filtered].sort((a, b) => {
+          if (wlSortBy === 'code') {
+            return String(a.code || '').localeCompare(String(b.code || '')) * wlSortDir;
+          }
+          const va = getWatchlistSortMetric(a, wlSortBy);
+          const vb = getWatchlistSortMetric(b, wlSortBy);
+          const aNull = va === null || va === undefined || isNaN(va);
+          const bNull = vb === null || vb === undefined || isNaN(vb);
+          if (aNull && bNull) return 0;
+          if (aNull) return 1;
+          if (bNull) return -1;
+          return (va - vb) * wlSortDir;
+        });
+      }
 
       const totalPages = Math.max(1, Math.min(WL_MAX_PAGES, Math.ceil(filtered.length / WL_PAGE_SIZE)));
       if (wlPage > totalPages) wlPage = totalPages;
