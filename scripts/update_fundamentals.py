@@ -30,6 +30,8 @@ Plus:
 Output: data/fundamentals.json (pure Python 3 standard library)
 """
 
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import http.cookiejar
 import json
 import math
@@ -62,7 +64,7 @@ MARKET_PARAMS = {
     'HKEX':   {'rf': 0.0360, 'erp': 0.0580, 'gl': 0.025, 'region': 'HK'},
 }
 QS_MODULES = 'financialData,defaultKeyStatistics,summaryDetail,earningsTrend,assetProfile'
-SLEEP_SEC = 0.25  # polite throttling for daily batch
+SLEEP_SEC = 0.12  # polite throttling for daily batch (350+ TW stocks)
 
 
 def clamp(x, lo, hi):
@@ -110,19 +112,19 @@ class Http:
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cj))
         self.crumb = None
 
-    def get(self, url, timeout=20):
+    def get(self, url, timeout=12):
         req = urllib.request.Request(url, headers=UA)
         with self.opener.open(req, timeout=timeout) as resp:
             return resp.read().decode('utf-8', 'ignore')
 
-    def get_json(self, url, retries=2):
+    def get_json(self, url, retries=1):
         last = None
         for i in range(retries + 1):
             try:
                 return json.loads(self.get(url))
             except Exception as e:  # noqa: BLE001
                 last = e
-                time.sleep(1.2 * (i + 1))
+                time.sleep(0.8 * (i + 1))
         raise last
 
     def init_yahoo_crumb(self):
@@ -148,19 +150,137 @@ def yahoo_symbol(code, market):
     return code
 
 
-def load_universe(index_html):
+def load_tw_directory(root_dir):
+    """Load official 2,000+ TWSE/TPEX code->metadata directory from data/tw_stocks.json."""
+    path = os.path.join(root_dir, 'data', 'tw_stocks.json')
+    tw_dir = {}
+    if os.path.exists(path):
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                for it in json.load(f):
+                    c = str(it.get('c', '')).strip().upper()
+                    n = str(it.get('n', '')).strip()
+                    m = 'TPEX' if str(it.get('m', '')).upper() == 'TPEX' else 'TWSE'
+                    if c and n:
+                        tw_dir[c] = {'code': c, 'name': n, 'market': m}
+        except Exception as e:  # noqa: BLE001
+            print(f'Warning loading tw_stocks.json: {e}', file=sys.stderr)
+    return tw_dir
+
+
+def load_and_update_custom_watchlist(root_dir, add_codes_str=''):
+    """Read data/custom_watchlist.json and persist any newly requested Taiwan stock codes."""
+    path = os.path.join(root_dir, 'data', 'custom_watchlist.json')
+    data = {'description': '額外納入每日 Python 6 模型估值計算的自選台股代碼清單', 'codes': []}
+    if os.path.exists(path):
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                loaded = json.load(f)
+                if isinstance(loaded, dict) and isinstance(loaded.get('codes'), list):
+                    data = loaded
+        except Exception as e:  # noqa: BLE001
+            print(f'Warning reading custom_watchlist.json: {e}', file=sys.stderr)
+
+    codes = [str(c).strip().upper() for c in data.get('codes', []) if str(c).strip()]
+    changed = False
+    if add_codes_str:
+        for raw_c in re.split(r'[\s,，;；]+', add_codes_str.strip()):
+            c = raw_c.strip().upper()
+            if c and re.match(r'^\d{4,6}[A-Z]?$', c) and c not in codes:
+                codes.append(c)
+                changed = True
+    if changed:
+        data['codes'] = codes
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        print(f'Updated custom_watchlist.json -> {len(codes)} custom codes')
+    return codes
+
+
+def fetch_top_tw_by_market_cap(h, tw_dir, top_n=350):
+    """Fetch official TWSE + TPEX issued shares & latest close prices to rank Top N Taiwan stocks by market cap."""
+    if top_n <= 0:
+        return {}
+    shares = {}
+    prices = {}
+    meta = {}
+
+    try:
+        for r in h.get_json('https://openapi.twse.com.tw/v1/opendata/t187ap03_L'):
+            c = str(r.get('公司代號', '')).strip()
+            cap_twd = to_float(r.get('實收資本額'))
+            sh_raw = to_float(r.get('已發行普通股數或TDR原股發行股數'))
+            sh = sh_raw if (sh_raw and sh_raw > 0) else ((cap_twd / 10.0) if (cap_twd and cap_twd > 0) else None)
+            if c and sh and sh > 0:
+                shares[c] = sh
+                meta[c] = {'code': c, 'name': str(r.get('公司簡稱', '')).strip() or c, 'market': 'TWSE'}
+    except Exception as e:  # noqa: BLE001
+        print(f'Warning TWSE shares: {e}', file=sys.stderr)
+
+    try:
+        for r in h.get_json('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL'):
+            c = str(r.get('Code', '')).strip()
+            p = to_float(r.get('ClosingPrice'))
+            if c and p and p > 0:
+                prices[c] = p
+    except Exception as e:  # noqa: BLE001
+        print(f'Warning TWSE prices: {e}', file=sys.stderr)
+
+    try:
+        for r in h.get_json('https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O'):
+            c = str(r.get('SecuritiesCompanyCode', '')).strip()
+            sh = to_float(r.get('IssuedCommonStockShares')) or to_float(r.get('PaidInCapital'))
+            if c and sh and sh > 0:
+                shares[c] = sh
+                meta[c] = {'code': c, 'name': str(r.get('CompanyAbbreviation', '')).strip() or c, 'market': 'TPEX'}
+    except Exception as e:  # noqa: BLE001
+        print(f'Warning TPEX shares: {e}', file=sys.stderr)
+
+    try:
+        for r in h.get_json('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes'):
+            c = str(r.get('SecuritiesCompanyCode', '')).strip()
+            p = to_float(r.get('Close'))
+            if c and p and p > 0:
+                prices[c] = p
+    except Exception as e:  # noqa: BLE001
+        print(f'Warning TPEX prices: {e}', file=sys.stderr)
+
+    ranked = []
+    for c, sh in shares.items():
+        if c.startswith('00'):  # Skip ETFs (no corporate EPS/EBITDA)
+            continue
+        p = prices.get(c)
+        if p and p > 0:
+            ranked.append((p * sh, c))
+    ranked.sort(reverse=True)
+
+    top_stocks = {}
+    for _, c in ranked[:top_n]:
+        info = tw_dir.get(c) or meta.get(c)
+        if info:
+            top_stocks[c] = info
+    print(f'Expanded Top {len(top_stocks)} Taiwan stocks by official market cap (requested {top_n})')
+    return top_stocks
+
+
+def load_universe(index_html, root_dir=None, h=None, top_n=350, add_codes_str=''):
+    """Build strictly Taiwan (TWSE/TPEX) 6-model valuation universe: Core + Top N Market Cap + Custom Watchlist."""
+    tw_dir = load_tw_directory(root_dir) if root_dir else {}
     with open(index_html, 'r', encoding='utf-8') as f:
         content = f.read()
     stocks = {}
+
     m = re.search(r'const TAIWAN_CORE_UNIVERSE = (\[[\s\S]*?\]);', content)
     if m:
         for it in json.loads(m.group(1)):
             code = str(it.get('code', '')).strip()
-            if code:
+            mkt = (it.get('market') or 'TWSE').upper()
+            if code and mkt in ('TWSE', 'TPEX'):
                 stocks[code] = {
                     'code': code,
-                    'name': it.get('name', ''),
-                    'market': (it.get('market') or 'TWSE').upper(),
+                    'name': (tw_dir.get(code) or {}).get('name') or it.get('name', ''),
+                    'market': (tw_dir.get(code) or {}).get('market') or mkt,
                 }
     m = re.search(r'const KNOWN_SLUGS = \{([\s\S]*?)\};', content)
     if m:
@@ -168,11 +288,27 @@ def load_universe(index_html):
             code, props = blk.group(1).strip(), blk.group(2)
             mk = re.search(r"market:\s*'([^']*)'", props)
             nm = re.search(r"name:\s*'([^']*)'", props)
-            stocks.setdefault(code, {
-                'code': code,
-                'name': nm.group(1) if nm else code,
-                'market': (mk.group(1) if mk else 'TWSE').upper(),
-            })
+            mkt = (mk.group(1) if mk else 'TWSE').upper()
+            if mkt in ('TWSE', 'TPEX') and re.match(r'^\d{4,6}[A-Z]?$', code):
+                stocks.setdefault(code, {
+                    'code': code,
+                    'name': (tw_dir.get(code) or {}).get('name') or (nm.group(1) if nm else code),
+                    'market': (tw_dir.get(code) or {}).get('market') or mkt,
+                })
+
+    # Merge Top N Taiwan stocks by official market cap
+    if h and top_n > 0:
+        for code, info in fetch_top_tw_by_market_cap(h, tw_dir, top_n=top_n).items():
+            stocks.setdefault(code, info)
+
+    # Merge custom watchlist + any newly requested --add-codes
+    if root_dir:
+        for code in load_and_update_custom_watchlist(root_dir, add_codes_str):
+            if code.startswith('00'):
+                continue
+            info = tw_dir.get(code) or {'code': code, 'name': code, 'market': 'TWSE'}
+            stocks[code] = info
+
     return stocks
 
 
@@ -811,6 +947,11 @@ def run_cross_sectional_valuation(pit_dict):
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Update Taiwan 6-Model Fundamentals')
+    parser.add_argument('--top-n', type=int, default=350, help='Include Top N Taiwan stocks by market cap (default: 350)')
+    parser.add_argument('--add-codes', type=str, default='', help='Extra Taiwan stock codes to add to custom_watchlist.json and compute')
+    args = parser.parse_args()
+
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_path = os.path.join(root, 'data', 'fundamentals.json')
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -824,18 +965,24 @@ def main():
         except Exception:  # noqa: BLE001
             old = {}
 
-    universe = load_universe(os.path.join(root, 'index.html'))
     h = Http()
     h.init_yahoo_crumb()
+    universe = load_universe(
+        os.path.join(root, 'index.html'),
+        root_dir=root,
+        h=h,
+        top_n=args.top_n,
+        add_codes_str=args.add_codes,
+    )
     ratios = fetch_official_ratios(h)
-    print(f'Universe: {len(universe)} | official ratios: {len(ratios)} | crumb: {bool(h.crumb)}')
+    print(f'Universe: {len(universe)} TW stocks | official ratios: {len(ratios)} | crumb: {bool(h.crumb)}', flush=True)
 
-    # Phase 1: Collect raw market & financial data for every stock
+    # Phase 1: Collect raw market & financial data for every stock concurrently (6 workers)
     fetched = {}
     pit_dict = {}
     ok_perf = ok_tgt = 0
 
-    for code, s in universe.items():
+    def fetch_one(code, s):
         sym = yahoo_symbol(code, s['market'])
         prev = old.get(code, {})
 
@@ -853,22 +1000,20 @@ def main():
                     except Exception:
                         pass
             if not perf:
-                print(f'  [{code}] history failed: {e}', file=sys.stderr)
-        time.sleep(SLEEP_SEC)
+                print(f'  [{code}] history failed: {e}', file=sys.stderr, flush=True)
 
         qs = None
         try:
             qs = fetch_quote_summary(h, sym)
         except Exception as e:  # noqa: BLE001
-            print(f'  [{code}] quoteSummary failed: {e}', file=sys.stderr)
-        time.sleep(SLEEP_SEC)
+            print(f'  [{code}] quoteSummary failed: {e}', file=sys.stderr, flush=True)
 
         eps_hist, ni_latest = [], None
         try:
             eps_hist, ni_latest = fetch_annual_eps_history(h, sym)
         except Exception:
             pass
-        time.sleep(0.10)
+        time.sleep(0.08)
 
         fd = (qs or {}).get('financialData') or {}
         ks = (qs or {}).get('defaultKeyStatistics') or {}
@@ -896,15 +1041,15 @@ def main():
         sec, ind = ap.get('sector') or 'Unknown', ap.get('industry') or 'Unknown'
         sh = raw(ks, 'sharesOutstanding')
         debt, cash, ebitda_ttm = raw(fd, 'totalDebt') or 0.0, raw(fd, 'totalCash') or 0.0, raw(fd, 'ebitda')
-        # Forward-scale TTM EBITDA using forward-to-trailing EPS ratio so hyper-growth leaders aren't priced on stale EBITDA
         ebitda = (
             ebitda_ttm * clamp(e2_n / teps, 0.55, 2.50)
             if (ebitda_ttm and ebitda_ttm > 0 and e2_n and e2_n > 0 and teps and teps > 0)
             else ebitda_ttm
         )
 
+        pit_entry = None
         if price and price > 0 and qs:
-            pit_dict[code] = {
+            pit_entry = {
                 'code': code, 'name': s['name'], 'market': s['market'], 'region': region,
                 'sector': sec, 'industry': ind, 'is_fin': (sec == 'Financial Services'),
                 'is_fx_mismatch': is_fx_mismatch, 'is_cyclical': is_cyc,
@@ -923,12 +1068,14 @@ def main():
             'code': code, 'name': s['name'], 'market': s['market'], 'symbol': sym,
             'sector': sec, 'industry': ind,
         }
+        got_perf = False
         if perf:
             rec['perf'] = perf
-            ok_perf += 1
+            got_perf = True
         elif prev.get('perf'):
             rec['perf'] = prev['perf']
 
+        got_tgt = False
         tgt_mean = raw(fd, 'targetMeanPrice')
         n_ana = raw(fd, 'numberOfAnalystOpinions')
         if tgt_mean and (n_ana or 0) >= 1:
@@ -940,7 +1087,7 @@ def main():
                 'consensusLabel': REC_LABELS.get(fd.get('recommendationKey') or '', None),
                 'analystSource': 'Yahoo Finance 分析師共識',
             })
-            ok_tgt += 1
+            got_tgt = True
         elif prev.get('analystTarget'):
             for k in ('analystTarget', 'analystHigh', 'analystLow', 'analystCount', 'consensusLabel', 'analystSource'):
                 if k in prev:
@@ -967,7 +1114,24 @@ def main():
             if pb_raw and pb_raw > 0:
                 rec['pb'] = f'{pb_raw:.2f}x'
 
-        fetched[code] = (rec, prev)
+        return code, rec, prev, pit_entry, got_perf, got_tgt
+
+    done_cnt = 0
+    total_u = len(universe)
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = [ex.submit(fetch_one, code, s) for code, s in universe.items()]
+        for fut in as_completed(futs):
+            code, rec, prev, pit_entry, got_perf, got_tgt = fut.result()
+            fetched[code] = (rec, prev)
+            if pit_entry:
+                pit_dict[code] = pit_entry
+            if got_perf:
+                ok_perf += 1
+            if got_tgt:
+                ok_tgt += 1
+            done_cnt += 1
+            if done_cnt % 50 == 0 or done_cnt == total_u:
+                print(f'Progress: {done_cnt}/{total_u} fetched (pit={len(pit_dict)}, tgt={ok_tgt})', flush=True)
 
     # Phase 2: Cross-sectional 5-model academic valuation (strictly leave-one-out)
     valued = run_cross_sectional_valuation(pit_dict)

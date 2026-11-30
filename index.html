@@ -4312,12 +4312,15 @@ const STOCK_PERF_PRESETS = {
       return true;
     }
 
+    let fundamentalsStockMap = {};
+
     async function syncFundamentals() {
       try {
         const resp = await fetch(`./data/fundamentals.json?_t=${Date.now()}`, { cache: 'no-cache' });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
         const map = (data && data.stocks) || {};
+        fundamentalsStockMap = map;
         fundamentalsMeta = { updatedAt: data.updatedAt, total: data.total, coverage: data.coverage, methodology: data.methodology };
 
         stocks.forEach(s => applyFundamentals(s, map[s.code]));
@@ -4335,7 +4338,7 @@ const STOCK_PERF_PRESETS = {
 
         const label = document.getElementById('fundamentalsUpdatedLabel');
         if (label && data.updatedAt) {
-          label.textContent = `目標價／機構與學術六模型參考價／外資明細／品質評分：每日自動更新，最後更新 ${data.updatedAt}`;
+          label.textContent = `Python 6 模型覆蓋 ${Object.keys(map).length} 檔台股・更新 ${data.updatedAt}`;
         }
         saveToStorage();
         renderApp();
@@ -4354,6 +4357,7 @@ const STOCK_PERF_PRESETS = {
      *      + On-demand live refresh from Investing.com public consensus table
      *************************************************************************/
     let analystRatingsMeta = null;
+    let analystRatingsStockMap = {};
 
     function applyAnalystRatingsEntry(target, entry) {
       if (!target || !entry || !Array.isArray(entry.ratings) || entry.ratings.length === 0) return false;
@@ -4369,6 +4373,7 @@ const STOCK_PERF_PRESETS = {
         if (!resp.ok) return false;
         const data = await resp.json();
         const map = (data && data.stocks) || {};
+        analystRatingsStockMap = map;
         analystRatingsMeta = { updatedAt: data.updatedAt, total: data.total };
 
         stocks.forEach(s => applyAnalystRatingsEntry(s, map[s.code]));
@@ -5339,42 +5344,13 @@ const STOCK_PERF_PRESETS = {
       const marketCap = mcapMatch ? mcapMatch[1].trim() : '—';
       const divYield = divMatch ? divMatch[1].trim() : '—';
 
-      // 8. Calculate Fair Value (Use cached academic/baseline model Fair Value if available, otherwise compute from Peer Multiples & Peer Fair Value Upside)
-      let fairValue = known.proFairValue || 0;
-      let fairRange = known.proFairRange || '';
-      let fairSource = known.proFairValue ? '模型基準快照' : '同業相對估值模型';
-
-      if (!fairValue && price > 0) {
-        const models = [];
-        // Model A: Peer Fair Value Upside benchmark
-        const peerUpNum = parseNum(peerFairUpside);
-        if (peerUpNum !== 0 && Math.abs(peerUpNum) < 150) {
-          models.push(price * (1 + peerUpNum / 100));
-        }
-        // Model B: Sector Fair Value Upside benchmark
-        const secUpNum = parseNum(sectorFairUpside);
-        if (secUpNum !== 0 && Math.abs(secUpNum) < 150) {
-          models.push(price * (1 + secUpNum / 100));
-        }
-        // Model C: Peer P/E Relative Multiple (capped within reasonable bounds)
-        const compPeNum = parseNum(pe);
-        const peerPeNum = parseNum(peerPe);
-        if (compPeNum > 0 && peerPeNum > 0) {
-          const ratio = Math.max(0.65, Math.min(1.55, peerPeNum / compPeNum));
-          models.push(price * ratio);
-        }
-        // Model D: Conservative anchor with Analyst Low/Mean if available
-        if (analystLow > 0 && analystTarget > 0) {
-          models.push((price + analystLow + analystTarget) / 3);
-        }
-
-        if (models.length > 0) {
-          fairValue = Number((models.reduce((a, b) => a + b, 0) / models.length).toFixed(2));
-          const minM = Math.min(...models);
-          const maxM = Math.max(...models);
-          fairRange = `${formatNumber(minM)} - ${formatNumber(maxM)}`;
-        }
-      }
+      // 8. Strictly use authentic Python 6-Model Fair Value from fundamentals.json (NO crude fallback pseudo-formula!)
+      const fEntry = fundamentalsStockMap[upper] || null;
+      let fairValue = (fEntry && fEntry.fairValue > 0) ? fEntry.fairValue : 0;
+      let fairRange = (fEntry && fEntry.fairRange) ? fEntry.fairRange : '';
+      let fairSource = (fEntry && fEntry.fairValue > 0)
+        ? (fEntry.fairSource || '機構／學術 6 模型（公開財報估算）')
+        : '尚未納入 Python 6 模型（待雲端補算）';
 
       const analystRange = (analystLow > 0 && analystHigh > 0)
         ? `${formatNumber(analystLow)} - ${formatNumber(analystHigh)}`
@@ -5465,6 +5441,67 @@ const STOCK_PERF_PRESETS = {
     }
 
     async function fetchLiveStockFromInvesting(query, preferredMarket = 'TW', hint = '') {
+      const cleanQ = (query || '').trim().toUpperCase();
+      const preTwDir = TW_STOCK_MAP.get(cleanQ) || null;
+
+      // FAST PATH: If this Taiwan stock is already computed by Python 6-Model engine (fundamentals.json),
+      // use the exact Python 6-Model data + real-time TWSE/TPEX price immediately (zero double standard!)
+      const fDirect = fundamentalsStockMap[cleanQ];
+      if (fDirect && fDirect.fairValue > 0) {
+        const core = typeof TAIWAN_CORE_UNIVERSE !== 'undefined'
+          ? TAIWAN_CORE_UNIVERSE.find(u => u.code === cleanQ)
+          : null;
+        const known = KNOWN_SLUGS[cleanQ] || {};
+        const built = {
+          code: cleanQ,
+          name: preTwDir?.n || fDirect.name || core?.name || known.name || cleanQ,
+          slug: core?.slug || known.slug || '',
+          market: preTwDir?.m || fDirect.market || core?.market || known.market || 'TWSE',
+          currency: 'NT$',
+          price: core?.price || fDirect.perf?.basePrice || 0,
+          prevClose: core?.prevClose || fDirect.perf?.basePrice || 0,
+          fairValue: 0,
+          fairRange: '—',
+          fairSource: '機構／學術 6 模型（公開財報估算）',
+          analystTarget: 0,
+          analystLow: 0,
+          analystHigh: 0,
+          analystRange: '—',
+          analystBuy: 0,
+          analystHold: 0,
+          analystSell: 0,
+          consensusLabel: fDirect.consensusLabel || '共識評級',
+          pe: fDirect.pe || '—',
+          peerPe: fDirect.peerPe || '—',
+          pb: fDirect.pb || '—',
+          peerPb: '—',
+          extraMetric: fDirect.sector || '台股',
+          eps: fDirect.trailingEps != null ? String(fDirect.trailingEps) : '—',
+          marketCap: core?.marketCap || '—',
+          divYield: fDirect.divYield != null ? `${fDirect.divYield}%` : '—',
+          week52Low: core?.week52Low || 0,
+          week52High: core?.week52High || 0,
+          comparePath: '',
+          note: `採用 Python 6 模型公開財報估值引擎（與 Top 100 榜單完全一致，更新於 ${fDirect.updatedAt || '每日排程'}）。`,
+          lastUpdated: '盤中直連',
+          analystRatings: []
+        };
+        applyFundamentals(built, fDirect);
+        if (analystRatingsStockMap[cleanQ]) {
+          applyAnalystRatingsEntry(built, analystRatingsStockMap[cleanQ]);
+        }
+        try {
+          const res = await fetchBrowserDirectLiveQuotes([built]);
+          const q = res?.quotesMap?.[cleanQ];
+          if (q && q.price > 0) {
+            applyQuoteToTarget(built, q, '盤中直連', q.dateTime || q.time || '');
+          }
+        } catch (qe) {
+          console.warn('Direct TWSE quote fetch skipped:', qe);
+        }
+        return built;
+      }
+
       const metaInfo = await resolveInvestingSlug(query, 'TW', hint);
       const upper = (metaInfo.code || query || '').toUpperCase();
       const twDirRec = TW_STOCK_MAP.get(upper) || null;
@@ -5491,6 +5528,13 @@ const STOCK_PERF_PRESETS = {
           parsed.market = twDirRec.m;
           parsed.currency = 'NT$';
         }
+        // Apply Python 6-Model fundamentals if available for resolved code
+        if (fundamentalsStockMap[upper]) {
+          applyFundamentals(parsed, fundamentalsStockMap[upper]);
+        }
+        if (analystRatingsStockMap[upper]) {
+          applyAnalystRatingsEntry(parsed, analystRatingsStockMap[upper]);
+        }
         parsed = await enhanceWithGeminiIfConfigured(parsed);
         return parsed;
       } catch (err) {
@@ -5498,7 +5542,8 @@ const STOCK_PERF_PRESETS = {
           ? TAIWAN_CORE_UNIVERSE.find(u => (u.market === 'TWSE' || u.market === 'TPEX') && (u.code === upper || u.name === metaInfo.name))
           : null;
         const known = (KNOWN_SLUGS[upper] && (KNOWN_SLUGS[upper].market === 'TWSE' || KNOWN_SLUGS[upper].market === 'TPEX')) ? KNOWN_SLUGS[upper] : null;
-        if (core || known || twDirRec) {
+        const fHit = fundamentalsStockMap[upper] || null;
+        if (core || known || twDirRec || fHit) {
           console.warn(`撈取 ${upper} 改用台灣證交所即時報價 (${err.message})`);
           const fallbackData = {
             code: core?.code || twDirRec?.c || upper,
@@ -5506,11 +5551,11 @@ const STOCK_PERF_PRESETS = {
             slug: core?.slug || known?.slug || metaInfo.slug || '',
             market: twDirRec?.m || core?.market || known?.market || metaInfo.market || 'TWSE',
             currency: 'NT$',
-            price: core?.price || 0,
-            prevClose: core?.prevClose || 0,
-            fairValue: core?.fairValue || known?.proFairValue || 0,
-            fairRange: core?.fairRange || known?.proFairRange || '—',
-            fairSource: core?.fairValue ? '核心估值數據庫' : (known?.proFairValue ? '模型基準快照' : '證交所即時報價'),
+            price: core?.price || fHit?.perf?.basePrice || 0,
+            prevClose: core?.prevClose || fHit?.perf?.basePrice || 0,
+            fairValue: 0,
+            fairRange: '—',
+            fairSource: fHit?.fairValue ? (fHit.fairSource || '機構／學術 6 模型（公開財報估算）') : '尚未納入 Python 6 模型（待雲端補算）',
             peerFairUpside: '—',
             sectorFairUpside: '—',
             analystTarget: core?.analystTarget || known?.analystTarget || 0,
@@ -5532,10 +5577,16 @@ const STOCK_PERF_PRESETS = {
             week52Low: 0,
             week52High: 0,
             comparePath: '',
-            note: `已透過台灣官方上市櫃目錄鎖定 ${twDirRec?.n || core?.name || upper} (${upper})，即時報價直連證交所／櫃買中心行情。`,
+            note: fHit?.fairValue
+              ? `已載入 Python 6 模型公開財報估值與證交所即時行情。`
+              : `已鎖定台灣上市櫃標的 ${twDirRec?.n || upper} (${upper}) 即時報價；此標的尚未在每日 Python 6 模型清單中，可於詳情頁一鍵前往 GitHub 觸發補算。`,
             lastUpdated: '盤中直連',
             analystRatings: []
           };
+          if (fHit) applyFundamentals(fallbackData, fHit);
+          if (analystRatingsStockMap[fallbackData.code]) {
+            applyAnalystRatingsEntry(fallbackData, analystRatingsStockMap[fallbackData.code]);
+          }
           // Immediately fetch real-time TWSE/TPEX live quote for this stock
           try {
             const res = await fetchBrowserDirectLiveQuotes([fallbackData]);
@@ -6439,7 +6490,20 @@ const STOCK_PERF_PRESETS = {
                       </div>
                     `).join('')}
                   </div>
-                ` : ''}
+                ` : (!(stock.fairValue > 0) ? `
+                  <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-2 text-[11px] text-amber-200">
+                    <div>此檔尚未納入最新一次 Python 6 模型批次結果（本系統不以簡化公式混充）。</div>
+                    <a
+                      href="https://github.com/skychiang721002-commits/investing-valuation-radar/actions/workflows/update-valuations.yml"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-semibold transition"
+                    >
+                      <i class="fa-solid fa-bolt"></i>
+                      <span>前往 GitHub Actions 補算 ${stock.code}（輸入 extra_codes: ${stock.code}）</span>
+                    </a>
+                  </div>
+                ` : '')}
                 <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-0.5 text-slate-300">
                   <span class="text-slate-400">模型估算區間：</span>
                   <span class="font-mono font-semibold text-emerald-200 text-right">${cur}${stock.fairRange || '—'}</span>

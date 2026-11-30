@@ -1,12 +1,16 @@
-name: Daily Fundamentals Auto-Update (Analyst Targets / Fair Value / PE-PB / Period Returns)
+name: Daily Taiwan 6-Model Fundamentals Auto-Update
 
 on:
   schedule:
     # Every weekday 15:10 Taiwan time (07:10 UTC), after TWSE/TPEX close & official P/E publication
     - cron: '10 7 * * 1-5'
-    # Every weekday 06:30 Taiwan time (22:30 UTC prev day), after US close (refresh US analyst data)
-    - cron: '30 22 * * 1-5'
-  workflow_dispatch: # Allow manual trigger via GitHub web UI anytime
+  workflow_dispatch:
+    inputs:
+      extra_codes:
+        description: '補算指定台股代碼（多檔用逗號隔開，例如 8028,2313；會自動加入自訂名單並跑 Python 6 模型）'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -28,11 +32,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Fetch fundamentals (Yahoo history + analyst consensus, TWSE/TPEX official PE/PB)
+      - name: Fetch Taiwan Top 350 + Custom Watchlist 6-Model Fundamentals
         run: |
-          python3 scripts/update_fundamentals.py
+          if [ -n "${{ inputs.extra_codes }}" ]; then
+            python3 scripts/update_fundamentals.py --add-codes "${{ inputs.extra_codes }}"
+          else
+            python3 scripts/update_fundamentals.py
+          fi
 
-      - name: Fetch institutional analyst ratings & price target tables (Yahoo US + Investing.com TW/HK/JP)
+      - name: Fetch institutional analyst ratings & price target tables
         run: |
           python3 scripts/update_analyst_ratings.py || echo "Warning: analyst_ratings partial update"
 
@@ -40,11 +48,11 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/fundamentals.json data/analyst_ratings.json
+          git add data/fundamentals.json data/analyst_ratings.json data/custom_watchlist.json
           if git diff --staged --quiet; then
             echo "No changes in fundamentals/analyst_ratings, skipping commit."
           else
-            git commit -m "chore(data): 每日自動更新學術六模型估值、外資券商目標價明細與區間報酬 [skip ci]"
+            git commit -m "chore(data): 每日自動更新台股六模型估值、外資目標價明細與區間報酬 [skip ci]"
             git pull --rebase origin main
             git push origin main
           fi
