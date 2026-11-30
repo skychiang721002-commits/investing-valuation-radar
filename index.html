@@ -338,43 +338,43 @@
         </div>
       </div>
 
-      <!-- Add / Search Stock Bar (User Editable) -->
+      <!-- Add / Search Stock Bar (Taiwan Stocks Only + Autocomplete Picker) -->
       <div class="glass-panel rounded-2xl p-3 sm:p-4 space-y-2.5">
         <div class="flex flex-col sm:flex-row gap-2">
-          <div class="flex gap-2 flex-1">
-            <select
-              id="marketSelector"
-              class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 shrink-0"
-              title="選擇市場"
-            >
-              <option value="AUTO" selected>🌐 自動</option>
-              <option value="TW">🇹🇼 台股</option>
-              <option value="US">🇺🇸 美股</option>
-              <option value="JP">🇯🇵 日股</option>
-              <option value="HK">🇭🇰 港股</option>
-            </select>
+          <div class="flex gap-2 flex-1 relative">
+            <input type="hidden" id="marketSelector" value="TW" />
+            <span class="bg-slate-900 border border-cyan-500/35 rounded-xl px-2.5 py-2 text-xs text-cyan-300 font-bold flex items-center gap-1 shrink-0 select-none">
+              <span>🇹🇼</span>
+              <span>台股</span>
+            </span>
             <div class="relative flex-1 min-w-0">
               <input
                 id="tickerInput"
                 type="text"
-                placeholder="新增股號或名稱（如 2330、鴻海、NVDA）"
+                autocomplete="off"
+                placeholder="輸入台股代碼或名稱（如 2313、華通、8028、昇陽半）"
                 class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-3 pr-8 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
-                onkeydown="if(event.key === 'Enter') handleSearchSubmit()"
+                oninput="renderTickerSuggestions(this.value)"
+                onfocus="renderTickerSuggestions(this.value)"
+                onkeydown="if(event.key === 'Enter'){ hideTickerSuggestions(); handleSearchSubmit(); } else if(event.key === 'Escape'){ hideTickerSuggestions(); }"
               />
-              <button onclick="document.getElementById('tickerInput').value = ''; document.getElementById('tickerInput').focus();" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1" title="清空">
+              <button onclick="document.getElementById('tickerInput').value = ''; hideTickerSuggestions(); document.getElementById('tickerInput').focus();" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1" title="清空">
                 <i class="fa-solid fa-xmark text-xs"></i>
               </button>
             </div>
           </div>
           <button
             id="btnFetchMain"
-            onclick="handleSearchSubmit()"
+            onclick="hideTickerSuggestions(); handleSearchSubmit();"
             class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-cyan-500/20 transition flex items-center justify-center gap-1.5 shrink-0"
           >
             <i class="fa-solid fa-plus"></i>
-            <span>新增股票</span>
+            <span>新增台股</span>
           </button>
         </div>
+
+        <!-- Live Taiwan Stock Autocomplete Panel (In-Flow, Zero Overlap on Mobile) -->
+        <div id="tickerSuggestDropdown" class="hidden rounded-xl bg-slate-950 border border-cyan-500/40 shadow-xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-800/80"></div>
 
         <!-- Live Sync Progress Indicator -->
         <div id="syncProgressContainer" class="hidden bg-slate-900/90 border border-cyan-500/30 rounded-xl p-2.5 space-y-1.5">
@@ -4039,7 +4039,8 @@ const STOCK_PERF_PRESETS = {
           if (known.analystTarget && (!s.analystTarget || s.analystTarget <= 0)) s.analystTarget = known.analystTarget;
         }
         s.perf = getStockPerf(s);
-        if (s.code && !seen.has(s.code)) {
+        const isTwStock = (s.market === 'TWSE' || s.market === 'TPEX') && /^\d{4,6}[A-Z]?$/.test(String(s.code || '')) && !(s.name && /億華通/.test(s.name));
+        if (s.code && isTwStock && !seen.has(s.code)) {
           seen.add(s.code);
           normalizedStocks.push(s);
         }
@@ -4131,7 +4132,8 @@ const STOCK_PERF_PRESETS = {
       updateApiKeyBadge();
       switchLayout('home');
 
-      // Launch daily fundamentals, institutional analyst ratings & browser-direct live quotes in parallel
+      // Launch official Taiwan stock directory, daily fundamentals, institutional analyst ratings & browser-direct live quotes
+      loadTwStockDirectory();
       syncFundamentals();
       syncAnalystRatings();
       syncLiveQuotes(false);
@@ -4919,30 +4921,221 @@ const STOCK_PERF_PRESETS = {
     }
 
     /*************************************************************************
-     * 4. LIVE INVESTING.COM SCRAPER ENGINE (VIA JINA READER CORS PROXY)
+     * 3.9 OFFICIAL TAIWAN STOCK DIRECTORY (TWSE + TPEX) & AUTOCOMPLETE
      *************************************************************************/
-    async function resolveInvestingSlug(query, preferredMarket = 'AUTO', hint = '') {
-      const cleanQuery = (query || '').trim();
-      const upper = cleanQuery.toUpperCase();
+    let TW_STOCK_DIRECTORY = [];
+    const TW_STOCK_MAP = new Map();
 
-      // Check KNOWN_SLUGS and TAIWAN_CORE_UNIVERSE with market preference validation
-      let matched = null;
-      if (upper && KNOWN_SLUGS[upper]) {
-        matched = { ...KNOWN_SLUGS[upper], code: upper };
-      } else {
-        // Find by name or hint in KNOWN_SLUGS
-        for (const [kCode, val] of Object.entries(KNOWN_SLUGS)) {
-          if (val.name && (val.name === cleanQuery || val.name.includes(cleanQuery) || cleanQuery.includes(val.name) || (hint && (val.name === hint || val.name.includes(hint) || hint.includes(val.name))))) {
-            matched = { ...val, code: kCode };
-            break;
+    // Common Taiwan nicknames & merged/renamed stock hints
+    const TW_STOCK_ALIASES = {
+      '昇陽科': {
+        note: '原「昇陽科 (3561)」已於 2018 年併入聯合再生 (3576)；若找晶圓股請選「8028 昇陽半導體」',
+        suggestions: ['8028', '3576', '3266']
+      },
+      '昇陽光電': {
+        note: '原「昇陽光電 (3561)」已併入聯合再生 (3576)；若找晶圓股請選「8028 昇陽半導體」',
+        suggestions: ['8028', '3576', '3266']
+      },
+      '昇陽半': { code: '8028' },
+      '華通電腦': { code: '2313' },
+      '台積': { code: '2330' },
+      '聯電': { code: '2303' },
+      '大立光': { code: '3008' },
+      '日月光': { code: '3711' },
+      '世芯': { code: '3661' }
+    };
+
+    function seedTwDirectoryFromCore() {
+      if (typeof TAIWAN_CORE_UNIVERSE !== 'undefined') {
+        TAIWAN_CORE_UNIVERSE.forEach(u => {
+          if ((u.market === 'TWSE' || u.market === 'TPEX') && u.code && !TW_STOCK_MAP.has(u.code)) {
+            const rec = { c: String(u.code), n: u.name || String(u.code), f: u.name || '', m: u.market };
+            TW_STOCK_MAP.set(rec.c, rec);
+            TW_STOCK_DIRECTORY.push(rec);
           }
+        });
+      }
+      if (typeof KNOWN_SLUGS !== 'undefined') {
+        Object.entries(KNOWN_SLUGS).forEach(([code, v]) => {
+          if ((v.market === 'TWSE' || v.market === 'TPEX') && !TW_STOCK_MAP.has(code)) {
+            const rec = { c: code, n: v.name || code, f: v.name || '', m: v.market };
+            TW_STOCK_MAP.set(rec.c, rec);
+            TW_STOCK_DIRECTORY.push(rec);
+          }
+        });
+      }
+    }
+
+    async function loadTwStockDirectory() {
+      seedTwDirectoryFromCore();
+      try {
+        const resp = await fetch(`data/tw_stocks.json?t=${Math.floor(Date.now() / 3600000)}`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const list = await resp.json();
+        if (Array.isArray(list) && list.length > 0) {
+          TW_STOCK_DIRECTORY = [];
+          TW_STOCK_MAP.clear();
+          list.forEach(item => {
+            const c = String(item.c || '').trim().toUpperCase();
+            const n = String(item.n || '').trim();
+            const f = String(item.f || '').trim();
+            const m = item.m === 'TPEX' ? 'TPEX' : 'TWSE';
+            if (c && n && !TW_STOCK_MAP.has(c)) {
+              const rec = { c, n, f, m };
+              TW_STOCK_MAP.set(c, rec);
+              TW_STOCK_DIRECTORY.push(rec);
+            }
+          });
+          seedTwDirectoryFromCore();
+        }
+      } catch (e) {
+        console.warn('loadTwStockDirectory fallback to core list:', e);
+      }
+    }
+
+    function lookupTwStocks(rawQuery, limit = 8) {
+      const q = (rawQuery || '').trim();
+      if (!q) return { results: [], aliasNote: '' };
+      const qUpper = q.toUpperCase();
+      const qClean = q.replace(/\*/g, '');
+
+      let aliasNote = '';
+      const aliasResults = [];
+      const aliasEntry = TW_STOCK_ALIASES[q] || TW_STOCK_ALIASES[qClean];
+      if (aliasEntry) {
+        if (aliasEntry.note) aliasNote = aliasEntry.note;
+        const codes = aliasEntry.code ? [aliasEntry.code] : (aliasEntry.suggestions || []);
+        codes.forEach(c => {
+          const rec = TW_STOCK_MAP.get(c);
+          if (rec) aliasResults.push({ ...rec, score: 1000 });
+        });
+      }
+
+      const scored = [];
+      const seenCodes = new Set(aliasResults.map(r => r.c));
+
+      for (const rec of TW_STOCK_DIRECTORY) {
+        if (seenCodes.has(rec.c)) continue;
+        const nameClean = (rec.n || '').replace(/\*/g, '');
+        let score = 0;
+        if (rec.c === qUpper) score = 500;
+        else if (rec.n === q || nameClean === qClean) score = 480;
+        else if (rec.c.startsWith(qUpper)) score = 320;
+        else if (nameClean.startsWith(qClean)) score = 300;
+        else if (nameClean.includes(qClean)) score = 200;
+        else if (rec.f && rec.f.includes(qClean)) score = 120;
+
+        if (score > 0) {
+          scored.push({ ...rec, score });
         }
       }
 
-      if (!matched && typeof TAIWAN_CORE_UNIVERSE !== 'undefined') {
+      scored.sort((a, b) => b.score - a.score || a.c.localeCompare(b.c));
+      return {
+        results: [...aliasResults, ...scored].slice(0, limit),
+        aliasNote
+      };
+    }
+
+    function hideTickerSuggestions() {
+      const dd = document.getElementById('tickerSuggestDropdown');
+      if (dd) dd.classList.add('hidden');
+    }
+
+    function renderTickerSuggestions(rawVal) {
+      const dd = document.getElementById('tickerSuggestDropdown');
+      if (!dd) return;
+      const q = (rawVal || '').trim();
+      if (!q) {
+        dd.classList.add('hidden');
+        dd.innerHTML = '';
+        return;
+      }
+
+      const { results, aliasNote } = lookupTwStocks(q, 8);
+      if (results.length === 0 && !aliasNote) {
+        dd.innerHTML = `
+          <div class="px-3 py-2.5 text-xs text-slate-400">
+            找不到符合「<strong class="text-white">${q}</strong>」的台股，請確認 4 碼代碼或官方簡稱（僅支援台股 TWSE / TPEX）。
+          </div>
+        `;
+        dd.classList.remove('hidden');
+        return;
+      }
+
+      let html = '';
+      if (aliasNote) {
+        html += `
+          <div class="px-3 py-2 bg-amber-500/10 text-amber-200 text-[11px] leading-snug border-b border-amber-500/20">
+            <i class="fa-solid fa-circle-info text-amber-400 mr-1"></i>${aliasNote}
+          </div>
+        `;
+      }
+      html += results.map(r => `
+        <button
+          type="button"
+          onmousedown="event.preventDefault(); pickSuggestedTwStock('${r.c}', '${r.n.replace(/'/g, "\\'")}', '${r.m}');"
+          class="w-full px-3 py-2 text-left hover:bg-cyan-500/15 transition flex items-center justify-between gap-2 text-xs"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono font-bold text-cyan-300 shrink-0">${r.c}</span>
+            <span class="font-semibold text-white truncate">${r.n}</span>
+          </div>
+          <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-400 shrink-0">${r.m}</span>
+        </button>
+      `).join('');
+
+      dd.innerHTML = html;
+      dd.classList.remove('hidden');
+    }
+
+    function pickSuggestedTwStock(code, name, market) {
+      const inputEl = document.getElementById('tickerInput');
+      if (inputEl) inputEl.value = '';
+      hideTickerSuggestions();
+      if (stocks.length >= WL_MAX_ITEMS && !stocks.some(s => s.code === code)) {
+        showToast(`自選股上限為 ${WL_MAX_ITEMS} 檔（10 頁），請先刪除部分股票再新增`, 'warning');
+        return;
+      }
+      wlPage = 1;
+      selectedCode = code;
+      processTickers([{ query: code, code, hint: name, market: 'TW', twMarket: market }], 'TW');
+    }
+
+    document.addEventListener('click', (e) => {
+      const inputEl = document.getElementById('tickerInput');
+      const dd = document.getElementById('tickerSuggestDropdown');
+      if (dd && inputEl && !dd.contains(e.target) && e.target !== inputEl) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    /*************************************************************************
+     * 4. LIVE INVESTING.COM SCRAPER ENGINE (TAIWAN STOCKS STRICT MODE)
+     *************************************************************************/
+    async function resolveInvestingSlug(query, preferredMarket = 'TW', hint = '') {
+      const cleanQuery = (query || '').trim();
+      const upper = cleanQuery.toUpperCase();
+      const effectiveMarket = 'TW'; // Strictly Taiwan stocks only (TWSE / TPEX)
+
+      // 0. Resolve official Taiwan stock code/name from TWSE+TPEX directory first
+      let twDirRec = TW_STOCK_MAP.get(upper) || null;
+      if (!twDirRec && (cleanQuery || hint)) {
+        const lookup = lookupTwStocks(cleanQuery || hint, 3);
+        const exact = lookup.results.find(r => r.score >= 480);
+        if (exact) twDirRec = exact;
+      }
+      const targetCode = twDirRec ? twDirRec.c : upper;
+      const targetName = twDirRec ? twDirRec.n : (hint || cleanQuery);
+
+      // 1. Check KNOWN_SLUGS & TAIWAN_CORE_UNIVERSE (TW only, exact match first!)
+      let matched = null;
+      if (targetCode && KNOWN_SLUGS[targetCode] && (KNOWN_SLUGS[targetCode].market === 'TWSE' || KNOWN_SLUGS[targetCode].market === 'TPEX')) {
+        matched = { ...KNOWN_SLUGS[targetCode], code: targetCode };
+      } else if (typeof TAIWAN_CORE_UNIVERSE !== 'undefined') {
         const core = TAIWAN_CORE_UNIVERSE.find(u =>
-          u.code === upper ||
-          (u.name && (u.name === cleanQuery || u.name.includes(cleanQuery) || cleanQuery.includes(u.name) || (hint && (u.name === hint || u.name.includes(hint) || hint.includes(u.name)))))
+          (u.market === 'TWSE' || u.market === 'TPEX') &&
+          (u.code === targetCode || (u.name && (u.name === targetName || u.name.replace('*', '') === targetName)))
         );
         if (core) {
           matched = {
@@ -4956,35 +5149,31 @@ const STOCK_PERF_PRESETS = {
       }
 
       if (matched && matched.slug) {
-        const isTw = matched.market === 'TWSE' || matched.market === 'TPEX';
-        const marketMismatch = (preferredMarket === 'JP' && isTw) ||
-                               (preferredMarket === 'US' && isTw) ||
-                               (preferredMarket === 'HK' && isTw) ||
-                               (preferredMarket === 'TW' && !isTw);
-        if (!marketMismatch) {
-          return {
-            slug: matched.slug,
-            name: matched.name,
-            code: matched.code,
-            market: matched.market,
-            currency: matched.currency || (isTw ? 'NT$' : 'USD'),
-            region: isTw ? 'TW' : (matched.market === 'TSE' ? 'JP' : (matched.market === 'HKEX' ? 'HK' : 'US'))
-          };
-        }
+        return {
+          slug: matched.slug,
+          name: twDirRec?.n || matched.name,
+          code: matched.code,
+          market: twDirRec?.m || matched.market,
+          currency: 'NT$',
+          region: 'TW'
+        };
       }
 
-      // Search query on Investing.com (ensure trailing slash /search/?q= to avoid 301 redirect)
-      const searchQuery = cleanQuery || hint;
+      // 2. Search on Investing.com strictly using Taiwan code (if known) or Chinese name
+      const searchQuery = twDirRec ? twDirRec.c : (cleanQuery || hint);
       const searchUrl = `https://r.jina.ai/https://hk.investing.com/search/?q=${encodeURIComponent(searchQuery)}`;
       const resp = await fetch(searchUrl, {
         headers: { 'X-Wait-For-Selector': 'h1' }
       });
       if (!resp.ok) {
-        throw new Error(`搜尋代碼 ${searchQuery} 失敗 (HTTP ${resp.status})`);
+        if (twDirRec) {
+          return { slug: '', name: twDirRec.n, code: twDirRec.c, market: twDirRec.m, currency: 'NT$', region: 'TW' };
+        }
+        throw new Error(`搜尋台股 ${searchQuery} 失敗 (HTTP ${resp.status})`);
       }
       const md = await resp.text();
 
-      // Parse equity results with exchange tags, e.g. [3374 精材 股票 - 台北證券櫃檯買賣中心 equities](url)
+      // Parse equity results with exchange tags ONLY (NO blind fallbackRegex that grabs sidebar VRT!)
       const regex = /\[([^\]]+?)(?:\s*股票)?\s*-\s*([^\]]+?)\]\((https:\/\/hk\.investing\.com\/equities\/([a-zA-Z0-9._-]+))\)/g;
       const candidates = [];
       const navSlugs = new Set([
@@ -5001,118 +5190,80 @@ const STOCK_PERF_PRESETS = {
         const slug = m[4].trim();
         if (navSlugs.has(slug)) continue;
 
-        // Classify geographic and exchange market
+        // Classify exchange strictly: check CN / HK / US / JP BEFORE Taiwan!
         let region = 'OTHER';
-        if (/台灣|台北|櫃檯|櫃買|TPEX|TWSE|證券櫃檯買賣中心|證券交易所/i.test(exchange)) {
-          region = 'TW';
-        } else if (/東京|日本|TSE|TYO|JASDAQ/i.test(exchange)) {
-          region = 'JP';
-        } else if (/NASDAQ|紐約|NYSE|AMEX|BATS|美國/i.test(exchange)) {
-          region = 'US';
+        if (/上海|深圳|中國|SSE|SZSE|A股/i.test(exchange)) {
+          region = 'CN';
         } else if (/香港|HKEX/i.test(exchange)) {
           region = 'HK';
+        } else if (/NASDAQ|紐約|NYSE|AMEX|BATS|美國/i.test(exchange)) {
+          region = 'US';
+        } else if (/東京|日本|TSE|TYO|JASDAQ/i.test(exchange)) {
+          region = 'JP';
+        } else if (/台灣|臺灣|台北|臺北|櫃檯|櫃買|TPEX|TWSE/i.test(exchange)) {
+          region = 'TW';
         }
 
         const parts = rawLabel.split(/\s+/);
-        const candCode = parts[0] || '';
+        const candCode = (parts[0] || '').toUpperCase();
         const candName = parts.slice(1).join(' ') || rawLabel;
 
-        candidates.push({ rawLabel, exchange, slug, region, candCode, candName });
-      }
-
-      // Fallback: If no dashed exchange links matched, collect raw /equities/ links
-      if (candidates.length === 0) {
-        const fallbackRegex = /\[([^\]]+?)\]\((https:\/\/hk\.investing\.com\/equities\/([a-zA-Z0-9._-]+))\)/g;
-        let fm;
-        while ((fm = fallbackRegex.exec(md)) !== null) {
-          const rawLabel = fm[1].trim();
-          const slug = fm[3].trim();
-          if (navSlugs.has(slug)) continue;
-          candidates.push({
-            rawLabel,
-            exchange: '',
-            slug,
-            region: 'OTHER',
-            candCode: rawLabel.split(/\s+/)[0],
-            candName: rawLabel
-          });
+        // Strictly keep Taiwan candidates only!
+        if (region === 'TW') {
+          candidates.push({ rawLabel, exchange, slug, region, candCode, candName });
         }
       }
 
-      if (candidates.length === 0) {
-        throw new Error(`在 Investing.com 找不到「${searchQuery}」相關股票`);
-      }
-
-      // Score candidates to guarantee the exact intended stock is chosen
+      // Score Taiwan candidates strictly (exact code or exact/valid name match required)
       function scoreCandidate(c) {
         let score = 0;
-        const cCodeUpper = c.candCode.toUpperCase();
-        const qCodeUpper = upper;
+        const cCode = c.candCode.toUpperCase();
+        const cNameClean = (c.candName || '').replace(/\*/g, '').trim();
+        const tNameClean = (targetName || '').replace(/\*/g, '').trim();
 
-        // 1. Ticker Code matching
-        if (qCodeUpper) {
-          if (cCodeUpper === qCodeUpper) score += 100;
-          else if (cCodeUpper.includes(qCodeUpper)) score += 30;
+        if (targetCode && /^\d{4,6}$/.test(targetCode)) {
+          if (cCode === targetCode) score += 300;
+          else return -1; // If searching a known 4-digit TW code, NEVER match a different code!
         }
 
-        // 2. Name hint matching (e.g. 精材, 環球晶)
-        if (hint) {
-          if (c.candName.includes(hint) || hint.includes(c.candName) || c.rawLabel.includes(hint)) {
-            score += 150;
-          }
-        }
-
-        // 3. Market preference & Regional anti-collision heuristics
-        if (preferredMarket === 'TW') {
-          score += (c.region === 'TW' ? 120 : -80);
-        } else if (preferredMarket === 'JP') {
-          score += (c.region === 'JP' ? 120 : -80);
-        } else if (preferredMarket === 'US') {
-          score += (c.region === 'US' ? 120 : -80);
-        } else if (preferredMarket === 'HK') {
-          score += (c.region === 'HK' ? 120 : -80);
-        } else {
-          // AUTO mode heuristics
-          if (qCodeUpper && /^\d{4}$/.test(qCodeUpper)) {
-            // 4-digit numeric code: Taiwan stocks take priority unless Tokyo/Japan explicitly selected
-            if (c.region === 'TW') score += 45;
-          } else if (qCodeUpper && /^[A-Z]{1,5}$/.test(qCodeUpper)) {
-            // Letter ticker: US stocks take priority
-            if (c.region === 'US') score += 45;
-          } else if (qCodeUpper && /^\d{5}$/.test(qCodeUpper)) {
-            // 5-digit code: Hong Kong stocks take priority
-            if (c.region === 'HK') score += 45;
-          }
+        if (tNameClean && /[\u4e00-\u9fa5]/.test(tNameClean)) {
+          if (cNameClean === tNameClean) score += 300;
+          else if (cNameClean.startsWith(tNameClean)) score += 180;
+          else if (cNameClean.includes(tNameClean) || tNameClean.includes(cNameClean)) score += 80;
         }
         return score;
       }
 
-      candidates.sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
-      const best = candidates[0];
+      const validCandidates = candidates
+        .map(c => ({ ...c, _score: scoreCandidate(c) }))
+        .filter(c => c._score > 0)
+        .sort((a, b) => b._score - a._score);
 
-      let market = 'TWSE';
-      let currency = 'NT$';
-      if (best.region === 'TW') {
-        market = /櫃檯|櫃買|TPEX/i.test(best.exchange) ? 'TPEX' : 'TWSE';
-        currency = 'NT$';
-      } else if (best.region === 'JP') {
-        market = 'TSE';
-        currency = '¥';
-      } else if (best.region === 'US') {
-        market = best.exchange.includes('NASDAQ') ? 'NASDAQ' : (best.exchange.includes('紐約') ? 'NYSE' : 'US');
-        currency = 'USD';
-      } else if (best.region === 'HK') {
-        market = 'HKEX';
-        currency = 'HK$';
+      if (validCandidates.length === 0) {
+        // If it's a valid official Taiwan stock, return it without slug so TWSE live quote fallback still works!
+        if (twDirRec) {
+          return {
+            slug: '',
+            name: twDirRec.n,
+            code: twDirRec.c,
+            market: twDirRec.m,
+            currency: 'NT$',
+            region: 'TW'
+          };
+        }
+        throw new Error(`找不到台股「${searchQuery}」，請確認代碼或從下拉清單選取`);
       }
+
+      const best = validCandidates[0];
+      const market = twDirRec?.m || (/櫃檯|櫃買|TPEX/i.test(best.exchange) ? 'TPEX' : 'TWSE');
 
       return {
         slug: best.slug,
-        name: best.candName || best.rawLabel,
-        code: best.candCode || upper,
+        name: twDirRec?.n || best.candName || best.rawLabel,
+        code: best.candCode || targetCode,
         market,
-        currency,
-        region: best.region,
+        currency: 'NT$',
+        region: 'TW',
         exchange: best.exchange
       };
     }
@@ -5354,10 +5505,16 @@ const STOCK_PERF_PRESETS = {
       return stockData;
     }
 
-    async function fetchLiveStockFromInvesting(query, preferredMarket = 'AUTO', hint = '') {
-      const metaInfo = await resolveInvestingSlug(query, preferredMarket, hint);
-      const eqUrl = `https://r.jina.ai/https://hk.investing.com/equities/${metaInfo.slug}`;
+    async function fetchLiveStockFromInvesting(query, preferredMarket = 'TW', hint = '') {
+      const metaInfo = await resolveInvestingSlug(query, 'TW', hint);
+      const upper = (metaInfo.code || query || '').toUpperCase();
+      const twDirRec = TW_STOCK_MAP.get(upper) || null;
+
       try {
+        if (!metaInfo.slug) {
+          throw new Error('無 Investing.com 個股路徑，改用證交所即時報價');
+        }
+        const eqUrl = `https://r.jina.ai/https://hk.investing.com/equities/${metaInfo.slug}`;
         const resp = await fetch(eqUrl, {
           headers: { 'X-Wait-For-Selector': 'h1' }
         });
@@ -5369,27 +5526,32 @@ const STOCK_PERF_PRESETS = {
           throw new Error('Investing.com 回應逾時或遭遇驗證');
         }
         let parsed = parseInvestingMarkdown(md, metaInfo.code || query, metaInfo);
+        // Ensure official Taiwan short name & market are preserved
+        if (twDirRec) {
+          parsed.name = twDirRec.n;
+          parsed.market = twDirRec.m;
+          parsed.currency = 'NT$';
+        }
         parsed = await enhanceWithGeminiIfConfigured(parsed);
         return parsed;
       } catch (err) {
-        const upper = (metaInfo.code || query || '').toUpperCase();
         const core = typeof TAIWAN_CORE_UNIVERSE !== 'undefined'
-          ? TAIWAN_CORE_UNIVERSE.find(u => u.code === upper || u.name === metaInfo.name || (hint && u.name === hint))
+          ? TAIWAN_CORE_UNIVERSE.find(u => (u.market === 'TWSE' || u.market === 'TPEX') && (u.code === upper || u.name === metaInfo.name))
           : null;
-        const known = KNOWN_SLUGS[upper];
-        if (core || (known && (known.proFairValue || known.analystTarget))) {
-          console.warn(`Jina 撈取 ${upper} 暫時受阻 (${err.message})，使用本地驗證快照`);
+        const known = (KNOWN_SLUGS[upper] && (KNOWN_SLUGS[upper].market === 'TWSE' || KNOWN_SLUGS[upper].market === 'TPEX')) ? KNOWN_SLUGS[upper] : null;
+        if (core || known || twDirRec) {
+          console.warn(`撈取 ${upper} 改用台灣證交所即時報價 (${err.message})`);
           const fallbackData = {
-            code: core?.code || upper,
-            name: core?.name || known?.name || metaInfo.name,
-            slug: core?.slug || known?.slug || metaInfo.slug,
-            market: core?.market || known?.market || metaInfo.market,
-            currency: core?.currency || known?.currency || metaInfo.currency || 'NT$',
+            code: core?.code || twDirRec?.c || upper,
+            name: twDirRec?.n || core?.name || known?.name || metaInfo.name,
+            slug: core?.slug || known?.slug || metaInfo.slug || '',
+            market: twDirRec?.m || core?.market || known?.market || metaInfo.market || 'TWSE',
+            currency: 'NT$',
             price: core?.price || 0,
             prevClose: core?.prevClose || 0,
             fairValue: core?.fairValue || known?.proFairValue || 0,
             fairRange: core?.fairRange || known?.proFairRange || '—',
-            fairSource: core?.fairValue ? '核心估值數據庫' : '模型基準快照',
+            fairSource: core?.fairValue ? '核心估值數據庫' : (known?.proFairValue ? '模型基準快照' : '證交所即時報價'),
             peerFairUpside: '—',
             sectorFairUpside: '—',
             analystTarget: core?.analystTarget || known?.analystTarget || 0,
@@ -5404,17 +5566,27 @@ const STOCK_PERF_PRESETS = {
             peerPe: '—',
             pb: core?.pb || '—',
             peerPb: '—',
-            extraMetric: '備援快照',
+            extraMetric: twDirRec ? twDirRec.m : '台股即時',
             eps: '—',
             marketCap: core?.marketCap || '—',
             divYield: '—',
             week52Low: 0,
             week52High: 0,
             comparePath: '',
-            note: `線上公開行情暫時連線逾時，已為您載入內建最新模型參考價與分析師共識預估價。`,
-            lastUpdated: '官方估值數據庫',
+            note: `已透過台灣官方上市櫃目錄鎖定 ${twDirRec?.n || core?.name || upper} (${upper})，即時報價直連證交所／櫃買中心行情。`,
+            lastUpdated: '盤中直連',
             analystRatings: []
           };
+          // Immediately fetch real-time TWSE/TPEX live quote for this stock
+          try {
+            const res = await fetchBrowserDirectLiveQuotes([fallbackData]);
+            const q = res?.quotesMap?.[fallbackData.code];
+            if (q && q.price > 0) {
+              applyQuoteToTarget(fallbackData, q, '盤中直連', q.dateTime || q.time || '');
+            }
+          } catch (qe) {
+            console.warn('Direct TWSE quote fetch fallback skipped:', qe);
+          }
           return fallbackData;
         }
         throw err;
@@ -5484,30 +5656,37 @@ const STOCK_PERF_PRESETS = {
           continue;
         }
 
-        // Pattern C: Pure Chinese or Name, e.g. "長榮", "緯穎", "精材", "環球晶"
+        // Pattern C: Pure Chinese or Name -> Resolve strictly via Official Taiwan Stock Directory first!
         let matchedCode = '';
         let matchedHint = trimmed;
-        if (typeof TAIWAN_CORE_UNIVERSE !== 'undefined') {
+        const twLookup = lookupTwStocks(trimmed, 5);
+        if (twLookup.aliasNote) {
+          // Ambiguous or merged old name (e.g. 昇陽科) -> do NOT auto-pick wrong stock!
+          items.push({
+            query: trimmed,
+            code: '',
+            hint: trimmed,
+            raw: trimmed,
+            ambiguousAlias: twLookup.aliasNote
+          });
+          continue;
+        }
+        if (twLookup.results.length > 0) {
+          const top = twLookup.results[0];
+          // Accept exact code/name match, alias match, or unambiguous single match
+          if (top.score >= 480 || twLookup.results.length === 1) {
+            matchedCode = top.c;
+            matchedHint = top.n;
+          }
+        }
+        if (!matchedCode && typeof TAIWAN_CORE_UNIVERSE !== 'undefined') {
           const core = TAIWAN_CORE_UNIVERSE.find(u =>
-            u.name === trimmed ||
-            u.name.replace('*', '') === trimmed ||
-            (trimmed.length >= 2 && u.name.includes(trimmed)) ||
-            (trimmed.length >= 2 && trimmed.includes(u.name.replace('*', '')))
+            (u.market === 'TWSE' || u.market === 'TPEX') &&
+            (u.name === trimmed || u.name.replace('*', '') === trimmed)
           );
           if (core) {
             matchedCode = core.code;
             matchedHint = core.name;
-          }
-        }
-        if (!matchedCode && typeof KNOWN_SLUGS !== 'undefined') {
-          const entry = Object.entries(KNOWN_SLUGS).find(([k, v]) =>
-            v.name === trimmed ||
-            (v.name && v.name.replace('*', '') === trimmed) ||
-            (v.name && trimmed.length >= 2 && (v.name.includes(trimmed) || trimmed.includes(v.name.replace('*', ''))))
-          );
-          if (entry) {
-            matchedCode = entry[0];
-            matchedHint = entry[1].name || trimmed;
           }
         }
 
@@ -5545,35 +5724,64 @@ const STOCK_PERF_PRESETS = {
       const inputEl = document.getElementById('tickerInput');
       const raw = inputEl.value.trim();
       if (!raw) {
-        showToast('請輸入股票代碼或名稱（例如：3374 精材、6488 環球晶、2330、NVDA）', 'warning');
+        showToast('請輸入台股代碼或名稱（例如：2313、華通、8028、昇陽半）', 'warning');
         inputEl.focus();
         return;
       }
 
       const items = parseSearchQueryItems(raw);
       if (items.length === 0) {
-        showToast('請輸入有效的股票代碼或名稱', 'warning');
+        showToast('請輸入有效的台股代碼或名稱', 'warning');
         return;
       }
 
-      const market = document.getElementById('marketSelector')?.value || 'AUTO';
-      items.forEach(it => { it.market = market; });
+      // If user typed an old/ambiguous alias (e.g. 昇陽科), show clear guidance + dropdown picker instead of guessing!
+      const ambig = items.find(it => it.ambiguousAlias);
+      if (ambig) {
+        showToast(ambig.ambiguousAlias, 'warning');
+        renderTickerSuggestions(raw);
+        return;
+      }
+
+      // Strictly block non-Taiwan inputs (e.g. US tickers or unknown names not in TWSE/TPEX directory)
+      const validItems = [];
+      for (const it of items) {
+        const codeUpper = (it.code || '').toUpperCase();
+        if (codeUpper && TW_STOCK_MAP.has(codeUpper)) {
+          const rec = TW_STOCK_MAP.get(codeUpper);
+          validItems.push({ query: rec.c, code: rec.c, hint: rec.n, market: 'TW', twMarket: rec.m });
+        } else if (codeUpper && /^\d{4,6}[A-Z]?$/.test(codeUpper)) {
+          validItems.push({ ...it, market: 'TW' });
+        } else {
+          // Check if multiple Taiwan stocks share the keyword (e.g. user typed "昇陽") -> open picker!
+          const sug = lookupTwStocks(it.raw || it.query, 8);
+          if (sug.results.length > 1) {
+            showToast(`找到 ${sug.results.length} 檔符合「${it.raw}」的台股，請從下方選單點選`, 'info');
+            renderTickerSuggestions(raw);
+            return;
+          } else if (sug.results.length === 1) {
+            const rec = sug.results[0];
+            validItems.push({ query: rec.c, code: rec.c, hint: rec.n, market: 'TW', twMarket: rec.m });
+          } else {
+            showToast(`找不到台股「${it.raw}」（本系統僅支援台股上市／上櫃，請確認代碼或名稱）`, 'warning');
+            renderTickerSuggestions(raw);
+            return;
+          }
+        }
+      }
 
       // Enforce max 100 stocks (10 pages x 10 tiles)
-      const newCount = items.filter(it => !stocks.some(s => s.code === (it.code || it.query))).length;
+      const newCount = validItems.filter(it => !stocks.some(s => s.code === it.code)).length;
       if (stocks.length + newCount > WL_MAX_ITEMS) {
         showToast(`自選股上限為 ${WL_MAX_ITEMS} 檔（10 頁），請先刪除部分股票再新增`, 'warning');
         return;
       }
 
       inputEl.value = '';
+      hideTickerSuggestions();
       wlPage = 1;
-      if (items[0].code) {
-        selectedCode = items[0].code;
-      } else if (items[0].query) {
-        selectedCode = items[0].query;
-      }
-      await processTickers(items, market);
+      selectedCode = validItems[0].code;
+      await processTickers(validItems, 'TW');
     }
 
     function handleSidebarSearchSubmit() {
@@ -6824,7 +7032,7 @@ const STOCK_PERF_PRESETS = {
       const paginationButtons = document.getElementById('leaderboardPaginationButtons');
       if (!grid) return;
 
-      let pool = getCombinedStockPool();
+      let pool = getCombinedStockPool().filter(s => s.market === 'TWSE' || s.market === 'TPEX');
 
       if (lbScope === 'top50cap') {
         const sortedByCap = [...pool].sort((a, b) => (b.marketCapVal || 0) - (a.marketCapVal || 0));
