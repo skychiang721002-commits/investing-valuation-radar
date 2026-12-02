@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """
-Daily Taiwan Top 350+ Technical Indicators (KD 9,3,3) Auto-Updater
+Daily & Weekly Taiwan Top 350+ Technical Indicators (KD 9,3,3) Auto-Updater
 
 Pure Python 3 standard library. Zero paid API keys.
-Reads the Taiwan stock universe from data/fundamentals.json and fetches 3 months
-of daily OHLC bars from Yahoo Finance chart API to compute Taiwan-standard
-Stochastic Oscillator KD (9, 3, 3):
+Reads the Taiwan stock universe from data/fundamentals.json and fetches 1 year
+of daily OHLC bars from Yahoo Finance chart API (single request per stock) to
+compute Taiwan-standard Stochastic Oscillator KD (9, 3, 3) on BOTH:
+  - Daily bars  (日線 KD 9,3,3)
+  - Weekly bars (週線 KD 9,3,3, resampled by ISO calendar week Mon-Fri)
+
+Formula:
   RSV_t = (Close_t - LowestLow_9) / (HighestHigh_9 - LowestLow_9) * 100
   K_t   = (2/3) * K_{t-1} + (1/3) * RSV_t   (initial K = 50)
   D_t   = (2/3) * D_{t-1} + (1/3) * K_t     (initial D = 50)
@@ -28,16 +32,16 @@ UA = {
                   '(KHTML, like Gecko) Chrome/120.0 Safari/537.36',
     'Accept': 'application/json,text/plain,*/*',
 }
-VERSION = '2.16.0'
+VERSION = '2.17.0'
 
 
 def fetch_ohlc(code, info):
     sym = info.get('symbol') or (f"{code}.TWO" if info.get('market') == 'TPEX' else f"{code}.TW")
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=1d&range=3mo"
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=1d&range=1y"
     req = urllib.request.Request(url, headers=UA)
     for attempt in range(2):
         try:
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=14) as resp:
                 data = json.loads(resp.read().decode('utf-8', 'ignore'))
             result_list = (data.get('chart') or {}).get('result') or []
             if not result_list:
@@ -69,6 +73,29 @@ def fetch_ohlc(code, info):
     return code, None, 'unknown'
 
 
+def resample_weekly(daily_rows):
+    """Aggregate sorted daily OHLC tuples (date, h, l, c, v) into ISO calendar week bars."""
+    weeks = {}
+    order = []
+    for d_str, h, l, c, v in daily_rows:
+        dt = datetime.strptime(d_str, '%Y-%m-%d')
+        iso = dt.isocalendar()
+        wk_key = (iso[0], iso[1])
+        if wk_key not in weeks:
+            weeks[wk_key] = [d_str, h, l, c, v]
+            order.append(wk_key)
+        else:
+            cur = weeks[wk_key]
+            cur[0] = d_str  # latest trading date in that week
+            if h > cur[1]:
+                cur[1] = h
+            if l < cur[2]:
+                cur[2] = l
+            cur[3] = c      # week's closing price
+            cur[4] += v     # week's cumulative volume
+    return [tuple(weeks[k]) for k in order]
+
+
 def compute_kd_series(rows, period=9):
     """Taiwan-standard KD (9, 3, 3)."""
     k_val = 50.0
@@ -95,20 +122,18 @@ def compute_kd_series(rows, period=9):
     return series
 
 
-def analyze_stock(code, info, rows):
-    series = compute_kd_series(rows, period=9)
+def extract_kd_signals(rows, period=9):
+    """Compute KD(9,3,3) state and recent crossover signals for a given bar series (daily or weekly)."""
+    series = compute_kd_series(rows, period=period)
     if len(series) < 6:
         return None
 
     cur = series[-1]
     prev = series[-2]
-    price = round(cur['close'], 2)
-    prev_close = round(prev['close'], 2)
-    chg_pct = round((price / prev_close - 1.0) * 100.0, 2) if prev_close > 0 else 0.0
     gap = round(cur['k'] - cur['d'], 2)
     k_slope = round(cur['k'] - prev['k'], 2)
 
-    # Detect most recent Golden Cross within last 5 trading days (still maintaining K > D)
+    # Detect most recent Golden Cross within last 5 bars (still maintaining K > D)
     golden_cross = None
     if cur['k'] > cur['d']:
         for offset in range(min(5, len(series) - 1)):
@@ -117,6 +142,7 @@ def analyze_stock(code, info, rows):
             b_prev = series[idx - 1]
             if b_prev['k'] <= b_prev['d'] and b_cur['k'] > b_cur['d'] and b_cur['k'] > b_prev['k']:
                 golden_cross = {
+                    'barsAgo': offset,
                     'daysAgo': offset,
                     'date': b_cur['date'],
                     'prevK': b_prev['k'],
@@ -127,7 +153,7 @@ def analyze_stock(code, info, rows):
                 }
                 break
 
-    # Detect most recent Death Cross within last 5 trading days (still maintaining K < D)
+    # Detect most recent Death Cross within last 5 bars (still maintaining K < D)
     death_cross = None
     if cur['k'] < cur['d']:
         for offset in range(min(5, len(series) - 1)):
@@ -136,6 +162,7 @@ def analyze_stock(code, info, rows):
             b_prev = series[idx - 1]
             if b_prev['k'] >= b_prev['d'] and b_cur['k'] < b_cur['d'] and b_cur['k'] < b_prev['k']:
                 death_cross = {
+                    'barsAgo': offset,
                     'daysAgo': offset,
                     'date': b_cur['date'],
                     'prevK': b_prev['k'],
@@ -163,15 +190,7 @@ def analyze_stock(code, info, rows):
     recent_kd = [[b['date'][5:], b['k'], b['d']] for b in series[-5:]]
 
     return {
-        'code': code,
-        'name': info.get('name', code),
-        'market': info.get('market', 'TWSE'),
-        'sector': info.get('sector') or '',
         'date': cur['date'],
-        'price': price,
-        'prevClose': prev_close,
-        'chgPct': chg_pct,
-        'volume': cur['vol'],
         'rsv': cur['rsv'],
         'k': cur['k'],
         'd': cur['d'],
@@ -187,8 +206,79 @@ def analyze_stock(code, info, rows):
     }
 
 
+def analyze_stock(code, info, daily_rows):
+    daily_sig = extract_kd_signals(daily_rows, period=9)
+    if not daily_sig:
+        return None
+
+    weekly_rows = resample_weekly(daily_rows)
+    weekly_sig = extract_kd_signals(weekly_rows, period=9)
+
+    cur_d = daily_rows[-1]
+    prev_d = daily_rows[-2]
+    price = round(cur_d[3], 2)
+    prev_close = round(prev_d[3], 2)
+    chg_pct = round((price / prev_close - 1.0) * 100.0, 2) if prev_close > 0 else 0.0
+
+    # Keep top-level daily aliases for backward compatibility + structured daily/weekly sub-objects
+    return {
+        'code': code,
+        'name': info.get('name', code),
+        'market': info.get('market', 'TWSE'),
+        'sector': info.get('sector') or '',
+        'date': cur_d[0],
+        'price': price,
+        'prevClose': prev_close,
+        'chgPct': chg_pct,
+        'volume': cur_d[4],
+        'rsv': daily_sig['rsv'],
+        'k': daily_sig['k'],
+        'd': daily_sig['d'],
+        'prevK': daily_sig['prevK'],
+        'prevD': daily_sig['prevD'],
+        'gap': daily_sig['gap'],
+        'kSlope': daily_sig['kSlope'],
+        'goldenCross': daily_sig['goldenCross'],
+        'deathCross': daily_sig['deathCross'],
+        'nearGolden': daily_sig['nearGolden'],
+        'nearDeath': daily_sig['nearDeath'],
+        'recentKD': daily_sig['recentKD'],
+        'daily': daily_sig,
+        'weekly': weekly_sig,
+    }
+
+
+def build_tf_summary(tf_items, latest_date):
+    return {
+        'total': len(tf_items),
+        'latestDate': latest_date,
+        'bullishCount': sum(1 for v in tf_items if v['k'] > v['d']),
+        'bearishCount': sum(1 for v in tf_items if v['k'] < v['d']),
+        'oversoldCount': sum(1 for v in tf_items if v['k'] < 20),
+        'overboughtCount': sum(1 for v in tf_items if v['k'] > 80),
+        'lowGolden3': sum(
+            1 for v in tf_items
+            if v['goldenCross'] and v['goldenCross']['barsAgo'] <= 2 and v['goldenCross']['level'] <= 25
+        ),
+        'lowGolden3_35': sum(
+            1 for v in tf_items
+            if v['goldenCross'] and v['goldenCross']['barsAgo'] <= 2 and v['goldenCross']['level'] <= 35
+        ),
+        'highDeath3': sum(
+            1 for v in tf_items
+            if v['deathCross'] and v['deathCross']['barsAgo'] <= 2 and v['deathCross']['level'] >= 60
+        ),
+        'highDeath3_70': sum(
+            1 for v in tf_items
+            if v['deathCross'] and v['deathCross']['barsAgo'] <= 2 and v['deathCross']['level'] >= 70
+        ),
+        'nearGoldenCount': sum(1 for v in tf_items if v['nearGolden']),
+        'nearDeathCount': sum(1 for v in tf_items if v['nearDeath']),
+    }
+
+
 def main():
-    parser = argparse.ArgumentParser(description='Update daily Taiwan Top 350+ KD(9,3,3) technical signals.')
+    parser = argparse.ArgumentParser(description='Update daily & weekly Taiwan Top 350+ KD(9,3,3) technical signals.')
     parser.add_argument('--workers', type=int, default=12, help='Concurrent fetch workers')
     args = parser.parse_args()
 
@@ -209,7 +299,7 @@ def main():
         if info.get('market') in ('TWSE', 'TPEX')
     }
 
-    print(f'Scanning KD(9,3,3) for {len(tw_stocks)} Taiwan stocks...')
+    print(f'Scanning Daily & Weekly KD(9,3,3) for {len(tw_stocks)} Taiwan stocks (1y history)...')
     t0 = time.time()
     out_stocks = {}
     errors = []
@@ -232,36 +322,22 @@ def main():
         date_counts[v['date']] = date_counts.get(v['date'], 0) + 1
     latest_date = max(date_counts.items(), key=lambda x: x[1])[0] if date_counts else now_tw.strftime('%Y-%m-%d')
 
+    daily_items = [v['daily'] for v in values if v.get('daily')]
+    weekly_items = [v['weekly'] for v in values if v.get('weekly')]
+    daily_sum = build_tf_summary(daily_items, latest_date)
+    weekly_sum = build_tf_summary(weekly_items, latest_date)
+
     summary = {
-        'total': len(values),
-        'latestDate': latest_date,
-        'bullishCount': sum(1 for v in values if v['k'] > v['d']),
-        'bearishCount': sum(1 for v in values if v['k'] < v['d']),
-        'oversoldCount': sum(1 for v in values if v['k'] < 20),
-        'overboughtCount': sum(1 for v in values if v['k'] > 80),
-        'lowGolden3d': sum(
-            1 for v in values
-            if v['goldenCross'] and v['goldenCross']['daysAgo'] <= 2 and v['goldenCross']['level'] <= 25
-        ),
-        'lowGolden3d35': sum(
-            1 for v in values
-            if v['goldenCross'] and v['goldenCross']['daysAgo'] <= 2 and v['goldenCross']['level'] <= 35
-        ),
-        'highDeath3d': sum(
-            1 for v in values
-            if v['deathCross'] and v['deathCross']['daysAgo'] <= 2 and v['deathCross']['level'] >= 60
-        ),
-        'highDeath3d70': sum(
-            1 for v in values
-            if v['deathCross'] and v['deathCross']['daysAgo'] <= 2 and v['deathCross']['level'] >= 70
-        ),
-        'nearGoldenCount': sum(1 for v in values if v['nearGolden']),
-        'nearDeathCount': sum(1 for v in values if v['nearDeath']),
+        **daily_sum,
+        'lowGolden3d': daily_sum['lowGolden3'],
+        'highDeath3d': daily_sum['highDeath3'],
+        'daily': daily_sum,
+        'weekly': weekly_sum,
     }
 
     payload = {
         'version': VERSION,
-        'indicator': 'KD(9,3,3) 日線',
+        'indicator': 'KD(9,3,3) 日線／週線',
         'updatedAt': now_tw.strftime('%Y-%m-%d %H:%M:%S'),
         'timestamp': int(now_tw.timestamp()),
         'latestDate': latest_date,
@@ -275,10 +351,9 @@ def main():
 
     elapsed = round(time.time() - t0, 1)
     print(
-        f"Done in {elapsed}s -> {out_path} | {len(values)}/{len(tw_stocks)} stocks "
-        f"(errors: {len(errors)}) | latest={latest_date} | "
-        f"lowGolden(<=25,3d)={summary['lowGolden3d']}, highDeath(>=60,3d)={summary['highDeath3d']}, "
-        f"nearGolden={summary['nearGoldenCount']}, nearDeath={summary['nearDeathCount']}"
+        f"Done in {elapsed}s -> {out_path} | {len(values)}/{len(tw_stocks)} stocks (errors: {len(errors)}) | latest={latest_date}\n"
+        f"  Daily : bull={daily_sum['bullishCount']}, bear={daily_sum['bearishCount']}, lowGolden(<=25,3d)={daily_sum['lowGolden3']}, highDeath(>=60,3d)={daily_sum['highDeath3']}, nearG={daily_sum['nearGoldenCount']}, nearD={daily_sum['nearDeathCount']}\n"
+        f"  Weekly: bull={weekly_sum['bullishCount']}, bear={weekly_sum['bearishCount']}, lowGolden(<=25,3w)={weekly_sum['lowGolden3']}, highDeath(>=60,3w)={weekly_sum['highDeath3']}, nearG={weekly_sum['nearGoldenCount']}, nearD={weekly_sum['nearDeathCount']}"
     )
 
 

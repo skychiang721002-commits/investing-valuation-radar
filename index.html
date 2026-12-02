@@ -494,9 +494,9 @@
     <!-- VIEW 2.5: TECHNICAL KD(9,3,3) CROSSOVER RADAR (Top 350+ TW Stocks)  -->
     <!-- =================================================================== -->
     <section id="kdViewContainer" class="hidden space-y-3.5">
-      <!-- Top Bar: Back + Title + Market Breadth -->
+      <!-- Top Bar: Back + Title + Daily/Weekly Switcher + Market Breadth -->
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-center gap-2 min-w-0">
+        <div class="flex items-center gap-2 min-w-0 flex-wrap">
           <button onclick="switchLayout('home')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
             <i class="fa-solid fa-arrow-left text-violet-400"></i>
             <span>首頁</span>
@@ -505,7 +505,16 @@
             <i class="fa-solid fa-wave-square text-violet-400 text-sm"></i>
             <span>技術面 KD 轉折雷達</span>
           </h2>
-          <span class="px-2 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-300 text-[10px] font-mono font-semibold shrink-0">KD(9,3,3)</span>
+          <!-- Daily / Weekly Timeframe Toggle -->
+          <div class="inline-flex rounded-xl bg-slate-950 p-0.5 border border-violet-500/40 shrink-0" role="group" aria-label="切換日線或週線">
+            <button id="btnKdTfDaily" onclick="setKdTimeframe('daily')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-violet-500/25 text-violet-200 border border-violet-400/50">
+              日線
+            </button>
+            <button id="btnKdTfWeekly" onclick="setKdTimeframe('weekly')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+              週線
+            </button>
+          </div>
+          <span id="kdIndicatorBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-300 text-[10px] font-mono font-semibold shrink-0">KD(9,3,3) 日線</span>
         </div>
         <span id="kdBreadthBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-mono">
           資料載入中...
@@ -4504,11 +4513,20 @@ const STOCK_PERF_PRESETS = {
       const breadthEl = document.getElementById('kdBreadthBadge');
       const sum = technicalsMeta && technicalsMeta.summary;
       if (!sum) return;
+      const dSum = sum.daily || sum;
+      const wSum = sum.weekly || null;
       if (el) {
-        el.innerHTML = `金叉 <strong>${sum.lowGolden3d ?? 0}</strong>・死叉 <strong>${sum.highDeath3d ?? 0}</strong>`;
+        if (wSum) {
+          el.innerHTML = `日金 <strong>${dSum.lowGolden3 ?? dSum.lowGolden3d ?? 0}</strong>・週金 <strong>${wSum.lowGolden3 ?? 0}</strong>`;
+        } else {
+          el.innerHTML = `金叉 <strong>${dSum.lowGolden3 ?? dSum.lowGolden3d ?? 0}</strong>・死叉 <strong>${dSum.highDeath3 ?? dSum.highDeath3d ?? 0}</strong>`;
+        }
       }
       if (breadthEl) {
-        breadthEl.textContent = `偏多 ${sum.bullishCount ?? 0} / 偏空 ${sum.bearishCount ?? 0}・${sum.latestDate || technicalsMeta.latestDate || ''}`;
+        const isWeekly = (typeof kdTimeframe !== 'undefined' && kdTimeframe === 'weekly' && wSum);
+        const activeSum = isWeekly ? wSum : dSum;
+        const tfLabel = isWeekly ? '週線' : '日線';
+        breadthEl.textContent = `${tfLabel} 偏多 ${activeSum.bullishCount ?? 0} / 偏空 ${activeSum.bearishCount ?? 0}・${activeSum.latestDate || technicalsMeta.latestDate || ''}`;
       }
     }
 
@@ -7082,26 +7100,44 @@ const STOCK_PERF_PRESETS = {
             `}
           </div>
 
-          <!-- 5.5 TECHNICAL KD(9,3,3) SIGNAL STRIP -->
+          <!-- 5.5 TECHNICAL KD(9,3,3) SIGNAL STRIP (Daily + Weekly Dual-Timeframe) -->
           ${(() => {
-            const kd = technicalsStockMap[stock.code];
-            if (!kd) return '';
-            const isBull = kd.k > kd.d;
-            let sigText = isBull ? 'K > D 偏多整理' : 'K < D 偏空整理';
-            let sigCls = isBull ? 'bg-rose-500/15 text-rose-300 border-rose-500/35' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
-            if (kd.goldenCross && kd.goldenCross.daysAgo <= 2) {
-              sigText = `${kd.goldenCross.date.slice(5)} ${kd.goldenCross.level <= 35 ? '低檔' : ''}黃金交叉向上 (交叉位 ${kd.goldenCross.level.toFixed(1)})`;
-              sigCls = 'bg-rose-500/20 text-rose-200 border-rose-500/50';
-            } else if (kd.deathCross && kd.deathCross.daysAgo <= 2) {
-              sigText = `${kd.deathCross.date.slice(5)} ${kd.deathCross.level >= 60 ? '高檔' : ''}死亡交叉向下 (交叉位 ${kd.deathCross.level.toFixed(1)})`;
-              sigCls = 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50';
-            } else if (kd.nearGolden) {
-              sigText = '🎯 低檔壓線蓄勢金叉';
-              sigCls = 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45';
-            } else if (kd.nearDeath) {
-              sigText = '⚠️ 高檔彎頭逼近死叉';
-              sigCls = 'bg-amber-500/20 text-amber-200 border-amber-500/45';
-            }
+            const kdRaw = technicalsStockMap[stock.code];
+            if (!kdRaw) return '';
+            const dailyKd = kdRaw.daily || kdRaw;
+            const weeklyKd = kdRaw.weekly || null;
+            const activeTf = (kdTimeframe === 'weekly' && weeklyKd) ? 'weekly' : 'daily';
+            const kd = activeTf === 'weekly' ? weeklyKd : dailyKd;
+            const tfName = activeTf === 'weekly' ? '週線' : '日線';
+
+            const buildBadge = (tfObj, isW) => {
+              if (!tfObj) return { text: '待更新', cls: 'bg-slate-800 text-slate-400 border-slate-700' };
+              const bull = tfObj.k > tfObj.d;
+              const prefix = isW ? '週' : '';
+              const gAgo = tfObj.goldenCross ? (tfObj.goldenCross.barsAgo ?? tfObj.goldenCross.daysAgo ?? 99) : 99;
+              const dAgo = tfObj.deathCross ? (tfObj.deathCross.barsAgo ?? tfObj.deathCross.daysAgo ?? 99) : 99;
+              if (tfObj.goldenCross && gAgo <= 2) {
+                return {
+                  text: `${tfObj.goldenCross.date.slice(5)} ${prefix}${tfObj.goldenCross.level <= 35 ? '低檔' : ''}金叉 (位階 ${tfObj.goldenCross.level.toFixed(1)})`,
+                  cls: 'bg-rose-500/20 text-rose-200 border-rose-500/50'
+                };
+              }
+              if (tfObj.deathCross && dAgo <= 2) {
+                return {
+                  text: `${tfObj.deathCross.date.slice(5)} ${prefix}${tfObj.deathCross.level >= 60 ? '高檔' : ''}死叉 (位階 ${tfObj.deathCross.level.toFixed(1)})`,
+                  cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50'
+                };
+              }
+              if (tfObj.nearGolden) return { text: `🎯 ${prefix}低檔壓線金叉`, cls: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45' };
+              if (tfObj.nearDeath) return { text: `⚠️ ${prefix}高檔逼近死叉`, cls: 'bg-amber-500/20 text-amber-200 border-amber-500/45' };
+              return bull
+                ? { text: `${prefix}K > D 偏多`, cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35' }
+                : { text: `${prefix}K < D 偏空`, cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' };
+            };
+
+            const dailyBadge = buildBadge(dailyKd, false);
+            const weeklyBadge = buildBadge(weeklyKd, true);
+            const activeBadge = activeTf === 'weekly' ? weeklyBadge : dailyBadge;
             const kPos = Math.max(2, Math.min(98, kd.k));
             const dPos = Math.max(2, Math.min(98, kd.d));
             const histHtml = Array.isArray(kd.recentKD) ? kd.recentKD.map(pt => `
@@ -7110,23 +7146,44 @@ const STOCK_PERF_PRESETS = {
                 <div class="text-[11px] font-bold"><span class="text-amber-300">${Number(pt[1]).toFixed(1)}</span><span class="text-slate-600">/</span><span class="text-cyan-300">${Number(pt[2]).toFixed(1)}</span></div>
               </div>
             `).join('') : '';
+
             return `
               <div class="rounded-2xl bg-slate-900/75 border border-violet-500/30 p-3.5 sm:p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
                     <i class="fa-solid fa-wave-square text-violet-400"></i>
-                    <h4 class="text-xs sm:text-sm font-bold text-white">技術面 KD(9,3,3) 日線趨勢</h4>
-                    <span class="text-[10px] font-mono text-slate-400">${kd.date}</span>
+                    <h4 class="text-xs sm:text-sm font-bold text-white">技術面 KD(9,3,3) ${tfName}趨勢</h4>
+                    ${weeklyKd ? `
+                      <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-violet-500/35">
+                        <button onclick="setKdTimeframe('daily'); renderRightDetailPanel();" class="px-2 py-0.5 rounded text-[10px] transition ${activeTf === 'daily' ? 'bg-violet-500/30 text-violet-200 font-bold' : 'text-slate-400 hover:text-slate-200'}">日線</button>
+                        <button onclick="setKdTimeframe('weekly'); renderRightDetailPanel();" class="px-2 py-0.5 rounded text-[10px] transition ${activeTf === 'weekly' ? 'bg-violet-500/30 text-violet-200 font-bold' : 'text-slate-400 hover:text-slate-200'}">週線</button>
+                      </div>
+                    ` : ''}
+                    <span class="text-[10px] font-mono text-slate-400">${kd.date || kdRaw.date}</span>
                   </div>
-                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${sigCls}">${sigText}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${activeBadge.cls}">${activeBadge.text}</span>
                 </div>
+                ${weeklyKd ? `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                    <div class="rounded-xl px-2.5 py-1.5 bg-slate-950/75 border ${activeTf === 'daily' ? 'border-violet-500/45' : 'border-slate-800'} flex items-center justify-between gap-2">
+                      <span class="text-slate-400 font-semibold shrink-0">日線 KD</span>
+                      <span class="font-mono font-bold"><span class="text-amber-300">${dailyKd.k.toFixed(1)}</span> / <span class="text-cyan-300">${dailyKd.d.toFixed(1)}</span></span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] border ${dailyBadge.cls} truncate">${dailyBadge.text}</span>
+                    </div>
+                    <div class="rounded-xl px-2.5 py-1.5 bg-slate-950/75 border ${activeTf === 'weekly' ? 'border-violet-500/45' : 'border-slate-800'} flex items-center justify-between gap-2">
+                      <span class="text-slate-400 font-semibold shrink-0">週線 KD</span>
+                      <span class="font-mono font-bold"><span class="text-amber-300">${weeklyKd.k.toFixed(1)}</span> / <span class="text-cyan-300">${weeklyKd.d.toFixed(1)}</span></span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] border ${weeklyBadge.cls} truncate">${weeklyBadge.text}</span>
+                    </div>
+                  </div>
+                ` : ''}
                 <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 text-xs font-mono">
                   <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-2.5 py-2">
-                    <div class="text-[10px] text-slate-400">K(9)</div>
+                    <div class="text-[10px] text-slate-400">${tfName} K(9)</div>
                     <div class="text-sm sm:text-base font-bold text-amber-300">${kd.k.toFixed(2)}</div>
                   </div>
                   <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-2.5 py-2">
-                    <div class="text-[10px] text-slate-400">D(9)</div>
+                    <div class="text-[10px] text-slate-400">${tfName} D(9)</div>
                     <div class="text-sm sm:text-base font-bold text-cyan-300">${kd.d.toFixed(2)}</div>
                   </div>
                   <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-2.5 py-2">
@@ -7681,20 +7738,60 @@ const STOCK_PERF_PRESETS = {
     }
 
     /*************************************************************************
-     * 7.5 TECHNICAL KD(9,3,3) CROSSOVER RADAR MODULE (View 2.5)
+     * 7.5 TECHNICAL KD(9,3,3) CROSSOVER RADAR MODULE (View 2.5 - Daily/Weekly)
      *************************************************************************/
-    let kdMode = 'lowGolden'; // 'lowGolden' | 'highDeath' | 'nearCross' | 'all'
-    let kdMaxDaysAgo = 2;     // 0 = today, 2 = last 3 trading days, 4 = last 5 trading days
-    let kdZoneThreshold = 25; // <=25 for lowGolden; >=60 for highDeath
+    let kdTimeframe = 'daily'; // 'daily' | 'weekly'
+    let kdMode = 'lowGolden';  // 'lowGolden' | 'highDeath' | 'nearCross' | 'all'
+    let kdMaxDaysAgo = 2;      // 0 = current bar, 2 = last 3 bars, 4 = last 5 bars
+    let kdZoneThreshold = 25;  // <=25 for lowGolden; >=60 for highDeath
     let kdSortBy = 'signal';
     let kdSearchQuery = '';
     let kdDiscountOnly = false;
     let kdPage = 1;
     const KD_PAGE_SIZE = 10;
 
+    function syncKdTimeframeUI() {
+      const btnD = document.getElementById('btnKdTfDaily');
+      const btnW = document.getElementById('btnKdTfWeekly');
+      const badge = document.getElementById('kdIndicatorBadge');
+      const winEl = document.getElementById('kdWindowSelect');
+
+      const activeCls = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-violet-500/25 text-violet-200 border border-violet-400/50';
+      const idleCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+
+      if (btnD) btnD.className = kdTimeframe === 'daily' ? activeCls : idleCls;
+      if (btnW) btnW.className = kdTimeframe === 'weekly' ? activeCls : idleCls;
+      if (badge) badge.textContent = kdTimeframe === 'weekly' ? 'KD(9,3,3) 週線' : 'KD(9,3,3) 日線';
+
+      if (winEl) {
+        const curVal = String(kdMaxDaysAgo);
+        winEl.innerHTML = kdTimeframe === 'weekly'
+          ? `
+            <option value="0">僅看本週剛交叉</option>
+            <option value="2">近 3 週內交叉</option>
+            <option value="4">近 5 週內交叉</option>
+          `
+          : `
+            <option value="0">僅看今日剛交叉</option>
+            <option value="2">近 3 個交易日</option>
+            <option value="4">近 5 個交易日</option>
+          `;
+        winEl.value = curVal;
+      }
+      updateHomeKdSummary();
+    }
+
+    function setKdTimeframe(tf) {
+      kdTimeframe = tf === 'weekly' ? 'weekly' : 'daily';
+      kdPage = 1;
+      syncKdTimeframeUI();
+      if (currentLayout === 'kd') renderKdRadar();
+    }
+
     function syncKdZoneOptions() {
       const winEl = document.getElementById('kdWindowSelect');
       const zoneEl = document.getElementById('kdZoneSelect');
+      syncKdTimeframeUI();
       if (!winEl || !zoneEl) return;
 
       if (kdMode === 'lowGolden') {
@@ -7770,40 +7867,44 @@ const STOCK_PERF_PRESETS = {
       const chgColor = chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-400');
       const chgStr = `${chg > 0 ? '+' : ''}${chg.toFixed(1)}%`;
 
-      let signalLabel = item.k > item.d ? 'K > D 偏多' : 'K < D 偏空';
+      const isWeekly = kdTimeframe === 'weekly';
+      const tfPrefix = isWeekly ? '週' : '';
+      let signalLabel = item.k > item.d ? `${tfPrefix}K > D 偏多` : `${tfPrefix}K < D 偏空`;
       let signalCls = item.k > item.d
         ? 'bg-rose-500/15 text-rose-300 border-rose-500/35'
         : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
       let borderGlow = 'border-slate-800 hover:border-violet-400/60';
       let subCrossText = `前 ${item.prevK.toFixed(1)}/${item.prevD.toFixed(1)}`;
+      const gAgo = item.goldenCross ? (item.goldenCross.barsAgo ?? item.goldenCross.daysAgo ?? 99) : 99;
+      const dAgo = item.deathCross ? (item.deathCross.barsAgo ?? item.deathCross.daysAgo ?? 99) : 99;
 
       if (kdMode === 'lowGolden' && item.goldenCross) {
         const dShort = item.goldenCross.date.slice(5);
-        signalLabel = `${dShort} 低檔金叉`;
+        signalLabel = `${dShort} ${tfPrefix}低檔金叉`;
         signalCls = 'bg-rose-500/20 text-rose-200 border-rose-500/50';
         borderGlow = 'border-rose-500/35 hover:border-rose-400';
         subCrossText = `交叉位 ${item.goldenCross.level.toFixed(1)}`;
       } else if (kdMode === 'highDeath' && item.deathCross) {
         const dShort = item.deathCross.date.slice(5);
-        signalLabel = `${dShort} 高檔死叉`;
+        signalLabel = `${dShort} ${tfPrefix}高檔死叉`;
         signalCls = 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50';
         borderGlow = 'border-emerald-500/35 hover:border-emerald-400';
         subCrossText = `交叉位 ${item.deathCross.level.toFixed(1)}`;
       } else if (item.nearGolden) {
-        signalLabel = '🎯 低檔壓線金叉';
+        signalLabel = `🎯 ${tfPrefix}低檔壓線金叉`;
         signalCls = 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50';
         borderGlow = 'border-cyan-500/40 hover:border-cyan-300';
         subCrossText = `距金叉 ${Math.abs(item.gap).toFixed(2)}`;
       } else if (item.nearDeath) {
-        signalLabel = '⚠️ 高檔逼近死叉';
+        signalLabel = `⚠️ ${tfPrefix}高檔逼近死叉`;
         signalCls = 'bg-amber-500/20 text-amber-200 border-amber-500/50';
         borderGlow = 'border-amber-500/40 hover:border-amber-300';
         subCrossText = `距死叉 ${Math.abs(item.gap).toFixed(2)}`;
-      } else if (item.goldenCross && item.goldenCross.daysAgo <= 2 && item.goldenCross.level <= 35) {
-        signalLabel = `${item.goldenCross.date.slice(5)} 金叉`;
+      } else if (item.goldenCross && gAgo <= 2 && item.goldenCross.level <= 35) {
+        signalLabel = `${item.goldenCross.date.slice(5)} ${tfPrefix}金叉`;
         signalCls = 'bg-rose-500/20 text-rose-200 border-rose-500/45';
-      } else if (item.deathCross && item.deathCross.daysAgo <= 2 && item.deathCross.level >= 60) {
-        signalLabel = `${item.deathCross.date.slice(5)} 死叉`;
+      } else if (item.deathCross && dAgo <= 2 && item.deathCross.level >= 60) {
+        signalLabel = `${item.deathCross.date.slice(5)} ${tfPrefix}死叉`;
         signalCls = 'bg-emerald-500/20 text-emerald-200 border-emerald-500/45';
       }
 
@@ -7909,36 +8010,53 @@ const STOCK_PERF_PRESETS = {
         return;
       }
 
-      // Enrich with latest fundamentals & live prices
+      // Enrich with latest fundamentals, active timeframe (daily / weekly), and live prices
+      const isWeekly = kdTimeframe === 'weekly';
       const liveMap = new Map();
       getCombinedStockPool().forEach(s => liveMap.set(s.code, s));
 
-      const enriched = rawValues.map(t => {
-        const f = fundamentalsStockMap[t.code] || {};
-        const live = liveMap.get(t.code);
-        const price = (live && live.price > 0) ? live.price : t.price;
-        const prevClose = (live && live.prevClose > 0) ? live.prevClose : t.prevClose;
-        const chgPct = (price > 0 && prevClose > 0) ? ((price / prevClose - 1) * 100) : t.chgPct;
-        const fairValue = (f.fairValue > 0) ? f.fairValue : ((live && live.fairValue > 0) ? live.fairValue : 0);
-        const analystTarget = (f.analystTarget > 0) ? f.analystTarget : ((live && live.analystTarget > 0) ? live.analystTarget : 0);
-        return {
-          ...t,
-          price,
-          prevClose,
-          chgPct,
-          fairValue,
-          analystTarget,
-          fairUpside: calcUpside(fairValue, price),
-          analystUpside: calcUpside(analystTarget, price),
-          qualityScore: (f.quality && f.quality.score != null) ? f.quality.score : null,
-        };
-      });
+      const enriched = rawValues
+        .map(t => {
+          const tfObj = isWeekly ? t.weekly : (t.daily || t);
+          if (!tfObj) return null;
+          const f = fundamentalsStockMap[t.code] || {};
+          const live = liveMap.get(t.code);
+          const price = (live && live.price > 0) ? live.price : t.price;
+          const prevClose = (live && live.prevClose > 0) ? live.prevClose : t.prevClose;
+          const chgPct = (price > 0 && prevClose > 0) ? ((price / prevClose - 1) * 100) : t.chgPct;
+          const fairValue = (f.fairValue > 0) ? f.fairValue : ((live && live.fairValue > 0) ? live.fairValue : 0);
+          const analystTarget = (f.analystTarget > 0) ? f.analystTarget : ((live && live.analystTarget > 0) ? live.analystTarget : 0);
+          return {
+            ...t,
+            ...tfObj,
+            code: t.code,
+            name: t.name,
+            market: t.market,
+            price,
+            prevClose,
+            chgPct,
+            fairValue,
+            analystTarget,
+            fairUpside: calcUpside(fairValue, price),
+            analystUpside: calcUpside(analystTarget, price),
+            qualityScore: (f.quality && f.quality.score != null) ? f.quality.score : null,
+          };
+        })
+        .filter(Boolean);
 
-      // Live counts for tabs (using current window/default zones)
+      if (enriched.length === 0 && isWeekly) {
+        grid.innerHTML = `<div class="col-span-full py-10 px-4 text-center text-slate-400 text-xs glass-panel rounded-2xl">目前的 <code>data/technicals.json</code> 尚未包含週線 KD 數據，請執行 <code>python scripts/update_technicals.py</code> 或觸發每日 GitHub Actions 排程更新。</div>`;
+        if (paginationInfo) paginationInfo.textContent = '週線資料待更新';
+        if (paginationButtons) paginationButtons.innerHTML = '';
+        return;
+      }
+
+      // Live counts for tabs (using current timeframe + window/default zones)
       const lowThreshold = kdMode === 'lowGolden' ? kdZoneThreshold : 25;
       const highThreshold = kdMode === 'highDeath' ? kdZoneThreshold : 60;
-      const lowList = enriched.filter(x => x.goldenCross && x.goldenCross.daysAgo <= kdMaxDaysAgo && x.goldenCross.level <= lowThreshold);
-      const highList = enriched.filter(x => x.deathCross && x.deathCross.daysAgo <= kdMaxDaysAgo && x.deathCross.level >= highThreshold);
+      const barAgo = (c) => (c.barsAgo ?? c.daysAgo ?? 99);
+      const lowList = enriched.filter(x => x.goldenCross && barAgo(x.goldenCross) <= kdMaxDaysAgo && x.goldenCross.level <= lowThreshold);
+      const highList = enriched.filter(x => x.deathCross && barAgo(x.deathCross) <= kdMaxDaysAgo && x.deathCross.level >= highThreshold);
       const nearList = enriched.filter(x => x.nearGolden || x.nearDeath);
 
       const cLow = document.getElementById('kdCountLowGolden');
@@ -7951,19 +8069,22 @@ const STOCK_PERF_PRESETS = {
       if (cAll) cAll.textContent = enriched.length;
 
       let list = [];
-      const winText = kdMaxDaysAgo === 0 ? '最新交易日' : `近 ${kdMaxDaysAgo + 1} 個交易日`;
+      const tfLabel = isWeekly ? '週線' : '日線';
+      const winText = isWeekly
+        ? (kdMaxDaysAgo === 0 ? '本週' : `近 ${kdMaxDaysAgo + 1} 週`)
+        : (kdMaxDaysAgo === 0 ? '最新交易日' : `近 ${kdMaxDaysAgo + 1} 個交易日`);
       if (kdMode === 'lowGolden') {
         list = lowList;
-        if (hintEl) hintEl.textContent = `條件：${winText} K 由下往上突破 D 且交叉位階 ≤ ${kdZoneThreshold}，目前仍維持 K > D（共 ${list.length} 檔）。`;
+        if (hintEl) hintEl.textContent = `【${tfLabel}】條件：${winText} K 由下往上突破 D 且交叉位階 ≤ ${kdZoneThreshold}，目前仍維持 K > D（共 ${list.length} 檔）。`;
       } else if (kdMode === 'highDeath') {
         list = highList;
-        if (hintEl) hintEl.textContent = `條件：${winText} K 由上往下跌破 D 且交叉位階 ≥ ${kdZoneThreshold}，目前仍維持 K < D（共 ${list.length} 檔）。`;
+        if (hintEl) hintEl.textContent = `【${tfLabel}】條件：${winText} K 由上往下跌破 D 且交叉位階 ≥ ${kdZoneThreshold}，目前仍維持 K < D（共 ${list.length} 檔）。`;
       } else if (kdMode === 'nearCross') {
         list = nearList;
-        if (hintEl) hintEl.textContent = `條件：低檔 (≤30) 向上收斂距金叉 ≤5，或高檔 (≥70) 彎頭向下距死叉 ≤5（提前一天觀察轉折，共 ${list.length} 檔）。`;
+        if (hintEl) hintEl.textContent = `【${tfLabel}】條件：低檔 (≤30) 向上收斂距金叉 ≤5，或高檔 (≥70) 彎頭向下距死叉 ≤5（提前觀察轉折，共 ${list.length} 檔）。`;
       } else {
         list = enriched;
-        if (hintEl) hintEl.textContent = `台股市值前 350+ 大全覽（基準日 ${technicalsMeta?.latestDate || ''}，共 ${list.length} 檔）。`;
+        if (hintEl) hintEl.textContent = `【${tfLabel}】台股市值前 350+ 大全覽（基準日 ${technicalsMeta?.latestDate || ''}，共 ${list.length} 檔）。`;
       }
 
       if (kdDiscountOnly) {
@@ -8004,7 +8125,9 @@ const STOCK_PERF_PRESETS = {
 
       if (pageItems.length === 0) {
         const tip = kdMaxDaysAgo === 0
-          ? '今日剛巧無符合此門檻的交叉股，可切換為「近 3 個交易日」或調整低／高檔位階門檻。'
+          ? (isWeekly
+              ? '本週剛巧無符合此門檻的交叉股，可切換為「近 3 週內交叉」或調整低／高檔位階門檻。'
+              : '今日剛巧無符合此門檻的交叉股，可切換為「近 3 個交易日」或調整低／高檔位階門檻。')
           : '查無符合條件的股票，請嘗試放寬位階門檻或清除搜尋條件。';
         grid.innerHTML = `<div class="col-span-full py-10 px-4 text-center text-slate-400 text-xs glass-panel rounded-2xl">${tip}</div>`;
       } else {
