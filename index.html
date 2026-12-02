@@ -174,10 +174,10 @@
           <i class="fa-solid fa-grid-2 text-cyan-400"></i>
           <span>功能主選單</span>
         </h2>
-        <span class="text-[11px] text-slate-500 font-mono">2 / 10 模組</span>
+        <span class="text-[11px] text-slate-500 font-mono">3 / 10 模組</span>
       </div>
 
-      <!-- 10-Slot Grid (2x5 Mobile / 5x2 Desktop): Only 2 active tiles drawn, 8 slots reserved as clean empty space -->
+      <!-- 10-Slot Grid (2x5 Mobile / 5x2 Desktop): 3 active tiles drawn, 7 slots reserved as clean empty space -->
       <div id="homeTilesGrid" class="flex-1 min-h-0 grid grid-cols-2 grid-rows-5 md:grid-cols-5 md:grid-rows-2 gap-2.5 sm:gap-4">
         <!-- Tile 1: 自選股查詢台 -->
         <button
@@ -219,8 +219,27 @@
           </div>
         </button>
 
-        <!-- Slots 3 ~ 10: Reserved open space (intentionally invisible) -->
-        <div aria-hidden="true"></div>
+        <!-- Tile 3: 技術面 KD 轉折雷達 -->
+        <button
+          onclick="switchLayout('kd')"
+          class="w-full h-full rounded-2xl p-3 sm:p-4 bg-gradient-to-br from-violet-950/60 via-slate-900/90 to-slate-950 border-2 border-violet-500/45 hover:border-violet-400 active:scale-[0.98] transition flex flex-col justify-between text-left shadow-lg shadow-violet-950/30 group relative overflow-hidden"
+        >
+          <div class="flex items-center justify-between w-full">
+            <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-violet-500/20 border border-violet-500/40 flex items-center justify-center text-violet-300 text-sm sm:text-xl group-hover:scale-110 transition">
+              <i class="fa-solid fa-wave-square"></i>
+            </div>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">03</span>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-white group-hover:text-violet-200 transition truncate">技術面 KD 雷達</h3>
+            <div class="mt-0.5 flex items-center justify-between text-[11px] font-mono text-violet-300 gap-1">
+              <span id="homeKdSummary" class="truncate">KD(9,3,3) 載入中</span>
+              <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition shrink-0"></i>
+            </div>
+          </div>
+        </button>
+
+        <!-- Slots 4 ~ 10: Reserved open space (intentionally invisible) -->
         <div aria-hidden="true"></div>
         <div aria-hidden="true"></div>
         <div aria-hidden="true"></div>
@@ -468,6 +487,126 @@
       <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-400">
         <div id="leaderboardPaginationInfo" class="font-mono text-[11px]">顯示第 1 - 10 筆</div>
         <div id="leaderboardPaginationButtons" class="flex items-center gap-1 flex-wrap justify-center"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2.5: TECHNICAL KD(9,3,3) CROSSOVER RADAR (Top 350+ TW Stocks)  -->
+    <!-- =================================================================== -->
+    <section id="kdViewContainer" class="hidden space-y-3.5">
+      <!-- Top Bar: Back + Title + Market Breadth -->
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="switchLayout('home')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-arrow-left text-violet-400"></i>
+            <span>首頁</span>
+          </button>
+          <h2 class="text-base sm:text-lg font-bold text-white truncate flex items-center gap-1.5">
+            <i class="fa-solid fa-wave-square text-violet-400 text-sm"></i>
+            <span>技術面 KD 轉折雷達</span>
+          </h2>
+          <span class="px-2 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-300 text-[10px] font-mono font-semibold shrink-0">KD(9,3,3)</span>
+        </div>
+        <span id="kdBreadthBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-mono">
+          資料載入中...
+        </span>
+      </div>
+
+      <!-- KD Filter & Signal Switcher Panel -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 space-y-2.5">
+        <!-- 4 Primary Signal Modes -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-1.5 rounded-xl bg-slate-950 p-1 border border-slate-800">
+          <button id="btnKdLowGolden" onclick="setKdMode('lowGolden')" class="px-2.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-rose-500/20 text-rose-300 border border-rose-500/45">
+            <span>📈 低檔金叉向上</span>
+            <span id="kdCountLowGolden" class="px-1.5 py-0.5 rounded-full bg-rose-500/25 text-[10px] font-mono">0</span>
+          </button>
+          <button id="btnKdHighDeath" onclick="setKdMode('highDeath')" class="px-2.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+            <span>📉 高檔死叉向下</span>
+            <span id="kdCountHighDeath" class="px-1.5 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono">0</span>
+          </button>
+          <button id="btnKdNearCross" onclick="setKdMode('nearCross')" class="px-2.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+            <span>🎯 壓線即將交叉</span>
+            <span id="kdCountNearCross" class="px-1.5 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono">0</span>
+          </button>
+          <button id="btnKdAll" onclick="setKdMode('all')" class="px-2.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+            <span>🌐 全部 350+ 檔</span>
+            <span id="kdCountAll" class="px-1.5 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono">0</span>
+          </button>
+        </div>
+
+        <!-- Secondary Controls: Search + Zone + Window + Sort + Valuation Resonance -->
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2 text-xs">
+          <div class="relative flex-1 min-w-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <input
+              id="kdSearchInput"
+              type="text"
+              placeholder="搜尋代碼或名稱（如 2330、保瑞、豐泰）..."
+              oninput="kdPage = 1; kdSearchQuery = this.value.trim().toLowerCase(); renderKdRadar();"
+              class="w-full bg-slate-950/90 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-white placeholder-slate-500 focus:outline-none focus:border-violet-400 text-xs"
+            />
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <select
+              id="kdWindowSelect"
+              onchange="kdPage = 1; kdMaxDaysAgo = parseInt(this.value, 10); renderKdRadar();"
+              class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-violet-400"
+              title="交叉發生區間"
+            >
+              <option value="0">僅看今日剛交叉</option>
+              <option value="2" selected>近 3 個交易日</option>
+              <option value="4">近 5 個交易日</option>
+            </select>
+            <select
+              id="kdZoneSelect"
+              onchange="kdPage = 1; kdZoneThreshold = parseInt(this.value, 10); renderKdRadar();"
+              class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-violet-400"
+              title="低檔／高檔位階門檻"
+            >
+              <option value="25" selected>超賣低檔 (≤ 25)</option>
+              <option value="35">低檔區 (≤ 35)</option>
+              <option value="50">中低檔 (≤ 50)</option>
+              <option value="100">全部位階</option>
+            </select>
+            <select
+              id="kdSortSelect"
+              onchange="kdPage = 1; kdSortBy = this.value; renderKdRadar();"
+              class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-violet-400"
+              title="排序依據"
+            >
+              <option value="signal">排序：訊號位階</option>
+              <option value="kAsc">K 值 (低→高)</option>
+              <option value="kDesc">K 值 (高→低)</option>
+              <option value="fairUpside">💎 模型空間 (高→低)</option>
+              <option value="analystUpside">🎯 外資空間 (高→低)</option>
+              <option value="chgPct">當日漲跌 (高→低)</option>
+            </select>
+            <button
+              id="btnKdDiscountOnly"
+              onclick="toggleKdDiscountOnly()"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold"
+              title="只顯示 6 模型參考價高於現價（折價低估）的共振標的"
+            >
+              <i class="fa-solid fa-gem text-emerald-400"></i>
+              <span id="btnKdDiscountOnlyText">估值共振：全部</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Filter Explanation Strip -->
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 pt-1 border-t border-slate-800/70 flex-wrap">
+          <span id="kdModeHint">條件：近 3 個交易日 K 由下往上突破 D 且交叉位階 ≤ 25，目前仍維持 K > D。</span>
+          <span class="font-mono text-[10px] text-slate-500">台股標準：紅漲綠跌・點擊卡片看 6 模型詳情</span>
+        </div>
+      </div>
+
+      <!-- 10-Square KD Stock Card Grid (2x5 Mobile / 5x2 Desktop) -->
+      <div id="kdGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3.5"></div>
+
+      <!-- Pagination Footer -->
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-400">
+        <div id="kdPaginationInfo" class="font-mono text-[11px]">載入中...</div>
+        <div id="kdPaginationButtons" class="flex items-center gap-1 flex-wrap justify-center"></div>
       </div>
     </section>
 
@@ -4091,9 +4230,10 @@ const STOCK_PERF_PRESETS = {
       updateApiKeyBadge();
       switchLayout('home');
 
-      // Launch official Taiwan stock directory, daily fundamentals, institutional analyst ratings & browser-direct live quotes
+      // Launch official Taiwan stock directory, daily fundamentals, technical KD(9,3,3), institutional analyst ratings & browser-direct live quotes
       loadTwStockDirectory();
       syncFundamentals();
+      syncTechnicals();
       syncAnalystRatings();
       syncLiveQuotes(false);
       startAutoPoll();
@@ -4343,11 +4483,56 @@ const STOCK_PERF_PRESETS = {
         saveToStorage();
         renderApp();
         if (typeof currentLayout !== 'undefined' && currentLayout === 'leaderboard') renderLeaderboard();
+        if (typeof currentLayout !== 'undefined' && currentLayout === 'kd') renderKdRadar();
         return true;
       } catch (err) {
         console.warn('syncFundamentals warning:', err);
         const label = document.getElementById('fundamentalsUpdatedLabel');
         if (label) label.textContent = '每日基本面資料暫時無法載入，目前顯示內建快照（可能過期）';
+        return false;
+      }
+    }
+
+    /*************************************************************************
+     * 2.055 DAILY TECHNICALS SYNC (data/technicals.json, KD 9,3,3)
+     *************************************************************************/
+    let technicalsMeta = null;
+    let technicalsStockMap = {};
+
+    function updateHomeKdSummary() {
+      const el = document.getElementById('homeKdSummary');
+      const breadthEl = document.getElementById('kdBreadthBadge');
+      const sum = technicalsMeta && technicalsMeta.summary;
+      if (!sum) return;
+      if (el) {
+        el.innerHTML = `金叉 <strong>${sum.lowGolden3d ?? 0}</strong>・死叉 <strong>${sum.highDeath3d ?? 0}</strong>`;
+      }
+      if (breadthEl) {
+        breadthEl.textContent = `偏多 ${sum.bullishCount ?? 0} / 偏空 ${sum.bearishCount ?? 0}・${sum.latestDate || technicalsMeta.latestDate || ''}`;
+      }
+    }
+
+    async function syncTechnicals() {
+      try {
+        const resp = await fetch(`./data/technicals.json?_t=${Date.now()}`, { cache: 'no-cache' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        technicalsStockMap = (data && data.stocks) || {};
+        technicalsMeta = {
+          version: data.version,
+          indicator: data.indicator || 'KD(9,3,3) 日線',
+          updatedAt: data.updatedAt,
+          latestDate: data.latestDate,
+          summary: data.summary || {}
+        };
+        updateHomeKdSummary();
+        if (typeof currentLayout !== 'undefined' && currentLayout === 'kd') renderKdRadar();
+        if (typeof currentLayout !== 'undefined' && currentLayout === 'detail') renderRightDetailPanel();
+        return true;
+      } catch (err) {
+        console.warn('syncTechnicals warning:', err);
+        const el = document.getElementById('homeKdSummary');
+        if (el) el.textContent = 'KD(9,3,3) 暫無資料';
         return false;
       }
     }
@@ -6282,30 +6467,82 @@ const STOCK_PERF_PRESETS = {
       renderWatchlistGrid();
     }
 
+    function resolveStockRecord(code) {
+      if (!code) return null;
+      const pool = getCombinedStockPool();
+      const existing = stocks.find(s => s.code === code) || pool.find(s => s.code === code);
+      if (existing) return existing;
+
+      const f = fundamentalsStockMap[code];
+      const t = technicalsStockMap[code];
+      if (!f && !t) return null;
+
+      const price = (t && t.price > 0) ? t.price : ((f && f.perf && f.perf.basePrice > 0) ? f.perf.basePrice : 0);
+      const prevClose = (t && t.prevClose > 0) ? t.prevClose : price;
+      const built = {
+        code,
+        name: (f && f.name) || (t && t.name) || code,
+        market: (f && f.market) || (t && t.market) || 'TWSE',
+        currency: 'NT$',
+        price,
+        prevClose,
+        fairValue: (f && f.fairValue) || 0,
+        fairRange: (f && f.fairRange) || '',
+        fairSource: (f && f.fairSource) || '機構／學術多模型（公開財報估算）',
+        analystTarget: (f && f.analystTarget) || 0,
+        analystLow: (f && f.analystLow) || 0,
+        analystHigh: (f && f.analystHigh) || 0,
+        analystRange: (f && f.analystLow > 0 && f.analystHigh > 0)
+          ? `${formatNumber(f.analystLow)} - ${formatNumber(f.analystHigh)}`
+          : '',
+        analystCount: (f && f.analystCount) || 0,
+        consensusLabel: (f && f.consensusLabel) || '',
+        pe: (f && f.pe) || '—',
+        pb: (f && f.pb) || '—',
+        note: (f && f.sector) ? `產業：${f.sector}${f.industry ? ' / ' + f.industry : ''}` : '',
+        lastUpdated: (t && t.date) ? `收盤 ${t.date}` : ((f && f.updatedAt) || '每日公開模型')
+      };
+      if (f) applyFundamentals(built, f);
+      if (analystRatingsStockMap[code]) applyAnalystRatingsEntry(built, analystRatingsStockMap[code]);
+      return built;
+    }
+
     function openStockDetail(code, fromView = 'watchlist', readOnly = false) {
       selectedCode = code;
-      detailBackView = fromView === 'leaderboard' ? 'leaderboard' : 'watchlist';
+      detailBackView = (fromView === 'leaderboard' || fromView === 'kd') ? fromView : 'watchlist';
       detailReadOnly = Boolean(readOnly);
 
       const backLabel = document.getElementById('detailBackBtnLabel');
       const sourceBadge = document.getElementById('detailSourceBadge');
       if (backLabel) {
-        backLabel.textContent = detailBackView === 'leaderboard'
-          ? `返回 Top 100 榜單 (第 ${lbPage} 頁)`
-          : `返回自選股查詢台 (第 ${wlPage} 頁)`;
+        if (detailBackView === 'leaderboard') {
+          backLabel.textContent = `返回 Top 100 榜單 (第 ${lbPage} 頁)`;
+        } else if (detailBackView === 'kd') {
+          backLabel.textContent = `返回 KD 技術雷達 (第 ${kdPage} 頁)`;
+        } else {
+          backLabel.textContent = `返回自選股查詢台 (第 ${wlPage} 頁)`;
+        }
       }
       if (sourceBadge) {
-        sourceBadge.textContent = detailReadOnly ? 'Top 100 榜單・唯讀檢視' : '自選股查詢台・可編輯';
-        sourceBadge.className = detailReadOnly
-          ? 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-amber-500/15 border border-amber-500/35 text-amber-300'
-          : 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-cyan-500/15 border border-cyan-500/35 text-cyan-300';
+        if (detailBackView === 'kd') {
+          sourceBadge.textContent = '技術面 KD 雷達・唯讀檢視';
+          sourceBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-violet-500/15 border border-violet-500/35 text-violet-300';
+        } else if (detailReadOnly) {
+          sourceBadge.textContent = 'Top 100 榜單・唯讀檢視';
+          sourceBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-amber-500/15 border border-amber-500/35 text-amber-300';
+        } else {
+          sourceBadge.textContent = '自選股查詢台・可編輯';
+          sourceBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-cyan-500/15 border border-cyan-500/35 text-cyan-300';
+        }
       }
 
       switchLayout('detail');
     }
 
     function goBackFromDetail() {
-      switchLayout(detailBackView === 'leaderboard' ? 'leaderboard' : 'watchlist');
+      if (detailBackView === 'leaderboard') switchLayout('leaderboard');
+      else if (detailBackView === 'kd') switchLayout('kd');
+      else switchLayout('watchlist');
     }
 
     function renderRightDetailPanel() {
@@ -6315,9 +6552,9 @@ const STOCK_PERF_PRESETS = {
       let stock = null;
       if (detailReadOnly) {
         const pool = getCombinedStockPool();
-        stock = pool.find(s => s.code === selectedCode) || stocks.find(s => s.code === selectedCode) || pool[0];
+        stock = pool.find(s => s.code === selectedCode) || stocks.find(s => s.code === selectedCode) || resolveStockRecord(selectedCode) || pool[0];
       } else {
-        stock = stocks.find(s => s.code === selectedCode) || getCombinedStockPool().find(s => s.code === selectedCode) || stocks[0];
+        stock = stocks.find(s => s.code === selectedCode) || getCombinedStockPool().find(s => s.code === selectedCode) || resolveStockRecord(selectedCode) || stocks[0];
       }
 
       if (!stock) {
@@ -6845,6 +7082,82 @@ const STOCK_PERF_PRESETS = {
             `}
           </div>
 
+          <!-- 5.5 TECHNICAL KD(9,3,3) SIGNAL STRIP -->
+          ${(() => {
+            const kd = technicalsStockMap[stock.code];
+            if (!kd) return '';
+            const isBull = kd.k > kd.d;
+            let sigText = isBull ? 'K > D 偏多整理' : 'K < D 偏空整理';
+            let sigCls = isBull ? 'bg-rose-500/15 text-rose-300 border-rose-500/35' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+            if (kd.goldenCross && kd.goldenCross.daysAgo <= 2) {
+              sigText = `${kd.goldenCross.date.slice(5)} ${kd.goldenCross.level <= 35 ? '低檔' : ''}黃金交叉向上 (交叉位 ${kd.goldenCross.level.toFixed(1)})`;
+              sigCls = 'bg-rose-500/20 text-rose-200 border-rose-500/50';
+            } else if (kd.deathCross && kd.deathCross.daysAgo <= 2) {
+              sigText = `${kd.deathCross.date.slice(5)} ${kd.deathCross.level >= 60 ? '高檔' : ''}死亡交叉向下 (交叉位 ${kd.deathCross.level.toFixed(1)})`;
+              sigCls = 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50';
+            } else if (kd.nearGolden) {
+              sigText = '🎯 低檔壓線蓄勢金叉';
+              sigCls = 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45';
+            } else if (kd.nearDeath) {
+              sigText = '⚠️ 高檔彎頭逼近死叉';
+              sigCls = 'bg-amber-500/20 text-amber-200 border-amber-500/45';
+            }
+            const kPos = Math.max(2, Math.min(98, kd.k));
+            const dPos = Math.max(2, Math.min(98, kd.d));
+            const histHtml = Array.isArray(kd.recentKD) ? kd.recentKD.map(pt => `
+              <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 px-2 py-1 text-center font-mono">
+                <div class="text-[9px] text-slate-500">${pt[0]}</div>
+                <div class="text-[11px] font-bold"><span class="text-amber-300">${Number(pt[1]).toFixed(1)}</span><span class="text-slate-600">/</span><span class="text-cyan-300">${Number(pt[2]).toFixed(1)}</span></div>
+              </div>
+            `).join('') : '';
+            return `
+              <div class="rounded-2xl bg-slate-900/75 border border-violet-500/30 p-3.5 sm:p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-wave-square text-violet-400"></i>
+                    <h4 class="text-xs sm:text-sm font-bold text-white">技術面 KD(9,3,3) 日線趨勢</h4>
+                    <span class="text-[10px] font-mono text-slate-400">${kd.date}</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${sigCls}">${sigText}</span>
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 text-xs font-mono">
+                  <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-2.5 py-2">
+                    <div class="text-[10px] text-slate-400">K(9)</div>
+                    <div class="text-sm sm:text-base font-bold text-amber-300">${kd.k.toFixed(2)}</div>
+                  </div>
+                  <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-2.5 py-2">
+                    <div class="text-[10px] text-slate-400">D(9)</div>
+                    <div class="text-sm sm:text-base font-bold text-cyan-300">${kd.d.toFixed(2)}</div>
+                  </div>
+                  <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-2.5 py-2">
+                    <div class="text-[10px] text-slate-400">RSV</div>
+                    <div class="text-sm sm:text-base font-bold text-slate-200">${kd.rsv.toFixed(1)}</div>
+                  </div>
+                  <div class="hidden sm:block rounded-xl bg-slate-950/80 border border-slate-800 px-2.5 py-2">
+                    <div class="text-[10px] text-slate-400">K − D 差值</div>
+                    <div class="text-sm sm:text-base font-bold ${kd.gap >= 0 ? 'text-rose-400' : 'text-emerald-400'}">${kd.gap >= 0 ? '+' : ''}${kd.gap.toFixed(2)}</div>
+                  </div>
+                </div>
+                <!-- 0-100 KD Scale Gauge -->
+                <div class="space-y-1">
+                  <div class="relative h-2.5 rounded-full bg-slate-950 border border-slate-800 overflow-visible">
+                    <div class="absolute inset-y-0 left-0 w-[20%] bg-emerald-500/15 rounded-l-full"></div>
+                    <div class="absolute inset-y-0 right-0 w-[20%] bg-rose-500/15 rounded-r-full"></div>
+                    <div class="absolute top-0 bottom-0 left-[20%] w-px bg-slate-600/70"></div>
+                    <div class="absolute top-0 bottom-0 left-[50%] w-px bg-slate-700/50"></div>
+                    <div class="absolute top-0 bottom-0 left-[80%] w-px bg-slate-600/70"></div>
+                    <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-cyan-400 border border-slate-950 shadow" style="left:${dPos}%" title="D = ${kd.d}"></span>
+                    <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-slate-950 shadow" style="left:${kPos}%" title="K = ${kd.k}"></span>
+                  </div>
+                  <div class="flex justify-between text-[9px] font-mono text-slate-500 px-0.5">
+                    <span>0</span><span>20 超賣</span><span>50</span><span>80 超買</span><span>100</span>
+                  </div>
+                </div>
+                ${histHtml ? `<div class="grid grid-cols-5 gap-1.5">${histHtml}</div>` : ''}
+              </div>
+            `;
+          })()}
+
           <!-- 6. ACTION FOOTER: LIVE SYNC, INVESTING.COM DIRECT LINK, GOOGLE PRO SNAPSHOT, EDIT -->
           <div class="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="grid grid-cols-1 sm:flex sm:items-center gap-2 sm:flex-wrap">
@@ -6903,6 +7216,9 @@ const STOCK_PERF_PRESETS = {
       updateCommunityCountBadge();
       if (currentLayout === 'leaderboard') {
         renderLeaderboard();
+      }
+      if (currentLayout === 'kd') {
+        renderKdRadar();
       }
     }
 
@@ -7252,7 +7568,7 @@ const STOCK_PERF_PRESETS = {
         return;
       }
       const pool = getCombinedStockPool();
-      const target = pool.find(s => s.code === code);
+      const target = pool.find(s => s.code === code) || resolveStockRecord(code);
       if (target) {
         stocks.unshift({
           code: target.code,
@@ -7365,16 +7681,358 @@ const STOCK_PERF_PRESETS = {
     }
 
     /*************************************************************************
+     * 7.5 TECHNICAL KD(9,3,3) CROSSOVER RADAR MODULE (View 2.5)
+     *************************************************************************/
+    let kdMode = 'lowGolden'; // 'lowGolden' | 'highDeath' | 'nearCross' | 'all'
+    let kdMaxDaysAgo = 2;     // 0 = today, 2 = last 3 trading days, 4 = last 5 trading days
+    let kdZoneThreshold = 25; // <=25 for lowGolden; >=60 for highDeath
+    let kdSortBy = 'signal';
+    let kdSearchQuery = '';
+    let kdDiscountOnly = false;
+    let kdPage = 1;
+    const KD_PAGE_SIZE = 10;
+
+    function syncKdZoneOptions() {
+      const winEl = document.getElementById('kdWindowSelect');
+      const zoneEl = document.getElementById('kdZoneSelect');
+      if (!winEl || !zoneEl) return;
+
+      if (kdMode === 'lowGolden') {
+        winEl.classList.remove('hidden');
+        zoneEl.classList.remove('hidden');
+        zoneEl.innerHTML = `
+          <option value="25">超賣低檔 (≤ 25)</option>
+          <option value="35">低檔區 (≤ 35)</option>
+          <option value="50">中低檔 (≤ 50)</option>
+          <option value="100">全部位階</option>
+        `;
+        if (![25, 35, 50, 100].includes(kdZoneThreshold)) kdZoneThreshold = 25;
+        zoneEl.value = String(kdZoneThreshold);
+      } else if (kdMode === 'highDeath') {
+        winEl.classList.remove('hidden');
+        zoneEl.classList.remove('hidden');
+        zoneEl.innerHTML = `
+          <option value="70">高檔超買 (≥ 70)</option>
+          <option value="60">中高檔 (≥ 60)</option>
+          <option value="50">中檔以上 (≥ 50)</option>
+          <option value="0">全部位階</option>
+        `;
+        if (![70, 60, 50, 0].includes(kdZoneThreshold)) kdZoneThreshold = 60;
+        zoneEl.value = String(kdZoneThreshold);
+      } else {
+        winEl.classList.add('hidden');
+        zoneEl.classList.add('hidden');
+      }
+      winEl.value = String(kdMaxDaysAgo);
+    }
+
+    function setKdMode(mode) {
+      kdMode = mode;
+      kdPage = 1;
+      if (mode === 'lowGolden') kdZoneThreshold = 25;
+      else if (mode === 'highDeath') kdZoneThreshold = 60;
+      syncKdZoneOptions();
+      renderKdRadar();
+    }
+
+    function toggleKdDiscountOnly() {
+      kdDiscountOnly = !kdDiscountOnly;
+      kdPage = 1;
+      const btn = document.getElementById('btnKdDiscountOnly');
+      const txt = document.getElementById('btnKdDiscountOnlyText');
+      if (btn && txt) {
+        if (kdDiscountOnly) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition flex items-center gap-1 shrink-0 text-[11px] font-bold';
+          txt.textContent = '估值共振：僅低估';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold';
+          txt.textContent = '估值共振：全部';
+        }
+      }
+      renderKdRadar();
+    }
+
+    function changeKdPage(p) {
+      kdPage = Math.max(1, p);
+      renderKdRadar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function addStockFromKd(code, evt) {
+      if (evt) evt.stopPropagation();
+      addStockToRadar(code, true);
+      renderKdRadar();
+    }
+
+    function buildKdSquareTileHtml(item) {
+      const inWatchlist = stocks.some(s => s.code === item.code);
+      const chg = Number(item.chgPct) || 0;
+      const chgColor = chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-400');
+      const chgStr = `${chg > 0 ? '+' : ''}${chg.toFixed(1)}%`;
+
+      let signalLabel = item.k > item.d ? 'K > D 偏多' : 'K < D 偏空';
+      let signalCls = item.k > item.d
+        ? 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+      let borderGlow = 'border-slate-800 hover:border-violet-400/60';
+      let subCrossText = `前 ${item.prevK.toFixed(1)}/${item.prevD.toFixed(1)}`;
+
+      if (kdMode === 'lowGolden' && item.goldenCross) {
+        const dShort = item.goldenCross.date.slice(5);
+        signalLabel = `${dShort} 低檔金叉`;
+        signalCls = 'bg-rose-500/20 text-rose-200 border-rose-500/50';
+        borderGlow = 'border-rose-500/35 hover:border-rose-400';
+        subCrossText = `交叉位 ${item.goldenCross.level.toFixed(1)}`;
+      } else if (kdMode === 'highDeath' && item.deathCross) {
+        const dShort = item.deathCross.date.slice(5);
+        signalLabel = `${dShort} 高檔死叉`;
+        signalCls = 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50';
+        borderGlow = 'border-emerald-500/35 hover:border-emerald-400';
+        subCrossText = `交叉位 ${item.deathCross.level.toFixed(1)}`;
+      } else if (item.nearGolden) {
+        signalLabel = '🎯 低檔壓線金叉';
+        signalCls = 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50';
+        borderGlow = 'border-cyan-500/40 hover:border-cyan-300';
+        subCrossText = `距金叉 ${Math.abs(item.gap).toFixed(2)}`;
+      } else if (item.nearDeath) {
+        signalLabel = '⚠️ 高檔逼近死叉';
+        signalCls = 'bg-amber-500/20 text-amber-200 border-amber-500/50';
+        borderGlow = 'border-amber-500/40 hover:border-amber-300';
+        subCrossText = `距死叉 ${Math.abs(item.gap).toFixed(2)}`;
+      } else if (item.goldenCross && item.goldenCross.daysAgo <= 2 && item.goldenCross.level <= 35) {
+        signalLabel = `${item.goldenCross.date.slice(5)} 金叉`;
+        signalCls = 'bg-rose-500/20 text-rose-200 border-rose-500/45';
+      } else if (item.deathCross && item.deathCross.daysAgo <= 2 && item.deathCross.level >= 60) {
+        signalLabel = `${item.deathCross.date.slice(5)} 死叉`;
+        signalCls = 'bg-emerald-500/20 text-emerald-200 border-emerald-500/45';
+      }
+
+      const kPos = Math.max(3, Math.min(97, item.k));
+      const dPos = Math.max(3, Math.min(97, item.d));
+      const fvUp = item.fairUpside;
+      const isDoubleResonance = (fvUp !== null && fvUp > 0 && item.analystUpside !== null && item.analystUpside > 0);
+
+      return `
+        <div
+          onclick="openStockDetail('${item.code}', 'kd', true)"
+          class="rounded-2xl p-2.5 sm:p-3 bg-slate-900/85 hover:bg-slate-800/80 border ${borderGlow} active:scale-[0.98] transition flex flex-col justify-between cursor-pointer relative overflow-hidden shadow-md gap-2"
+        >
+          <!-- Top: Code + Name + Add to Watchlist -->
+          <div class="flex items-start justify-between gap-1 min-w-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1 min-w-0">
+                <span class="font-mono font-bold text-xs sm:text-sm text-violet-300 shrink-0">${item.code}</span>
+                ${isDoubleResonance ? '<span class="text-[10px]" title="模型折價＋外資看漲雙共振">⭐</span>' : ''}
+              </div>
+              <div class="font-bold text-xs sm:text-sm text-white truncate mt-0.5">${item.name || item.code}</div>
+            </div>
+            <button
+              onclick="addStockFromKd('${item.code}', event)"
+              class="w-6 h-6 rounded-lg border transition flex items-center justify-center shrink-0 -mr-0.5 -mt-0.5 ${
+                inWatchlist
+                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                  : 'bg-slate-800/90 hover:bg-cyan-500/20 border-slate-700 hover:border-cyan-400 text-slate-400 hover:text-cyan-300'
+              }"
+              title="${inWatchlist ? '已在自選股中' : '加入自選股查詢台'}"
+            >
+              <i class="fa-solid ${inWatchlist ? 'fa-check' : 'fa-plus'} text-[10px]"></i>
+            </button>
+          </div>
+
+          <!-- Signal Pill & Cross Level -->
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${signalCls} truncate max-w-full">${signalLabel}</span>
+            <span class="text-[9px] font-mono text-slate-400 shrink-0">${subCrossText}</span>
+          </div>
+
+          <!-- KD Numbers + Mini 0-100 Gauge -->
+          <div class="bg-slate-950/80 rounded-xl px-2 py-1.5 border border-slate-800/90 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-mono">
+              <span><span class="text-slate-500 text-[9px]">K</span> <strong class="text-amber-300">${item.k.toFixed(1)}</strong></span>
+              <span><span class="text-slate-500 text-[9px]">D</span> <strong class="text-cyan-300">${item.d.toFixed(1)}</strong></span>
+            </div>
+            <div class="relative h-1.5 rounded-full bg-slate-800">
+              <div class="absolute inset-y-0 left-0 w-[20%] bg-emerald-500/25 rounded-l-full"></div>
+              <div class="absolute inset-y-0 right-0 w-[20%] bg-rose-500/25 rounded-r-full"></div>
+              <div class="absolute top-0 bottom-0 left-[20%] w-px bg-slate-600/80"></div>
+              <div class="absolute top-0 bottom-0 left-[80%] w-px bg-slate-600/80"></div>
+              <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-cyan-400 border border-slate-950" style="left:${dPos}%"></span>
+              <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-950" style="left:${kPos}%"></span>
+            </div>
+          </div>
+
+          <!-- Bottom Metrics: Price & Model Upside -->
+          <div class="space-y-1">
+            <div class="flex items-baseline justify-between text-[11px] font-mono">
+              <span class="text-[10px] text-slate-400 font-sans">現價</span>
+              <div class="truncate">
+                <span class="font-bold text-white">${item.price > 0 ? formatNumber(item.price) : '—'}</span>
+                <span class="text-[9px] font-semibold ml-0.5 ${chgColor}">${chgStr}</span>
+              </div>
+            </div>
+            <div class="flex items-baseline justify-between text-[11px] font-mono">
+              <span class="text-[10px] text-emerald-300/90 font-sans">模型</span>
+              <span class="font-bold ${fvUp === null ? 'text-slate-500' : (fvUp >= 0 ? 'text-emerald-400' : 'text-rose-400')}">
+                ${fvUp !== null ? `${fvUp >= 0 ? '+' : ''}${fvUp.toFixed(1)}%` : '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKdRadar() {
+      const grid = document.getElementById('kdGrid');
+      const paginationInfo = document.getElementById('kdPaginationInfo');
+      const paginationButtons = document.getElementById('kdPaginationButtons');
+      const hintEl = document.getElementById('kdModeHint');
+      if (!grid) return;
+
+      // Tab button styling
+      const tabStyles = {
+        lowGolden: { id: 'btnKdLowGolden', active: 'bg-rose-500/20 text-rose-300 border-rose-500/45 font-bold' },
+        highDeath: { id: 'btnKdHighDeath', active: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45 font-bold' },
+        nearCross: { id: 'btnKdNearCross', active: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/45 font-bold' },
+        all:       { id: 'btnKdAll',       active: 'bg-violet-500/20 text-violet-300 border-violet-500/45 font-bold' },
+      };
+      Object.entries(tabStyles).forEach(([key, cfg]) => {
+        const el = document.getElementById(cfg.id);
+        if (!el) return;
+        el.className = `px-2.5 py-2 rounded-lg text-[11px] sm:text-xs transition flex items-center justify-center gap-1.5 border ${
+          kdMode === key ? cfg.active : 'text-slate-400 hover:text-slate-200 border-transparent font-semibold'
+        }`;
+      });
+
+      const rawValues = Object.values(technicalsStockMap || {});
+      if (rawValues.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400 text-xs">正在載入 350+ 檔台股 KD(9,3,3) 技術指標資料...</div>`;
+        return;
+      }
+
+      // Enrich with latest fundamentals & live prices
+      const liveMap = new Map();
+      getCombinedStockPool().forEach(s => liveMap.set(s.code, s));
+
+      const enriched = rawValues.map(t => {
+        const f = fundamentalsStockMap[t.code] || {};
+        const live = liveMap.get(t.code);
+        const price = (live && live.price > 0) ? live.price : t.price;
+        const prevClose = (live && live.prevClose > 0) ? live.prevClose : t.prevClose;
+        const chgPct = (price > 0 && prevClose > 0) ? ((price / prevClose - 1) * 100) : t.chgPct;
+        const fairValue = (f.fairValue > 0) ? f.fairValue : ((live && live.fairValue > 0) ? live.fairValue : 0);
+        const analystTarget = (f.analystTarget > 0) ? f.analystTarget : ((live && live.analystTarget > 0) ? live.analystTarget : 0);
+        return {
+          ...t,
+          price,
+          prevClose,
+          chgPct,
+          fairValue,
+          analystTarget,
+          fairUpside: calcUpside(fairValue, price),
+          analystUpside: calcUpside(analystTarget, price),
+          qualityScore: (f.quality && f.quality.score != null) ? f.quality.score : null,
+        };
+      });
+
+      // Live counts for tabs (using current window/default zones)
+      const lowThreshold = kdMode === 'lowGolden' ? kdZoneThreshold : 25;
+      const highThreshold = kdMode === 'highDeath' ? kdZoneThreshold : 60;
+      const lowList = enriched.filter(x => x.goldenCross && x.goldenCross.daysAgo <= kdMaxDaysAgo && x.goldenCross.level <= lowThreshold);
+      const highList = enriched.filter(x => x.deathCross && x.deathCross.daysAgo <= kdMaxDaysAgo && x.deathCross.level >= highThreshold);
+      const nearList = enriched.filter(x => x.nearGolden || x.nearDeath);
+
+      const cLow = document.getElementById('kdCountLowGolden');
+      const cHigh = document.getElementById('kdCountHighDeath');
+      const cNear = document.getElementById('kdCountNearCross');
+      const cAll = document.getElementById('kdCountAll');
+      if (cLow) cLow.textContent = lowList.length;
+      if (cHigh) cHigh.textContent = highList.length;
+      if (cNear) cNear.textContent = nearList.length;
+      if (cAll) cAll.textContent = enriched.length;
+
+      let list = [];
+      const winText = kdMaxDaysAgo === 0 ? '最新交易日' : `近 ${kdMaxDaysAgo + 1} 個交易日`;
+      if (kdMode === 'lowGolden') {
+        list = lowList;
+        if (hintEl) hintEl.textContent = `條件：${winText} K 由下往上突破 D 且交叉位階 ≤ ${kdZoneThreshold}，目前仍維持 K > D（共 ${list.length} 檔）。`;
+      } else if (kdMode === 'highDeath') {
+        list = highList;
+        if (hintEl) hintEl.textContent = `條件：${winText} K 由上往下跌破 D 且交叉位階 ≥ ${kdZoneThreshold}，目前仍維持 K < D（共 ${list.length} 檔）。`;
+      } else if (kdMode === 'nearCross') {
+        list = nearList;
+        if (hintEl) hintEl.textContent = `條件：低檔 (≤30) 向上收斂距金叉 ≤5，或高檔 (≥70) 彎頭向下距死叉 ≤5（提前一天觀察轉折，共 ${list.length} 檔）。`;
+      } else {
+        list = enriched;
+        if (hintEl) hintEl.textContent = `台股市值前 350+ 大全覽（基準日 ${technicalsMeta?.latestDate || ''}，共 ${list.length} 檔）。`;
+      }
+
+      if (kdDiscountOnly) {
+        list = list.filter(x => x.fairUpside !== null && x.fairUpside > 0);
+      }
+      if (kdSearchQuery) {
+        list = list.filter(x =>
+          x.code.toLowerCase().includes(kdSearchQuery) ||
+          (x.name && x.name.toLowerCase().includes(kdSearchQuery))
+        );
+      }
+
+      // Sorting
+      list = [...list].sort((a, b) => {
+        if (kdSortBy === 'kAsc') return a.k - b.k;
+        if (kdSortBy === 'kDesc') return b.k - a.k;
+        if (kdSortBy === 'fairUpside') return (b.fairUpside ?? -9999) - (a.fairUpside ?? -9999);
+        if (kdSortBy === 'analystUpside') return (b.analystUpside ?? -9999) - (a.analystUpside ?? -9999);
+        if (kdSortBy === 'chgPct') return (b.chgPct ?? -999) - (a.chgPct ?? -999);
+        // Default signal-aware ordering
+        if (kdMode === 'lowGolden') return (a.goldenCross?.level ?? 999) - (b.goldenCross?.level ?? 999);
+        if (kdMode === 'highDeath') return (b.deathCross?.level ?? -1) - (a.deathCross?.level ?? -1);
+        if (kdMode === 'nearCross') {
+          if (a.nearGolden !== b.nearGolden) return a.nearGolden ? -1 : 1;
+          return Math.abs(a.gap) - Math.abs(b.gap);
+        }
+        return a.k - b.k;
+      });
+
+      const totalCount = list.length;
+      const totalPages = Math.max(1, Math.ceil(totalCount / KD_PAGE_SIZE));
+      if (kdPage > totalPages) kdPage = totalPages;
+      if (kdPage < 1) kdPage = 1;
+
+      const startIndex = (kdPage - 1) * KD_PAGE_SIZE;
+      const endIndex = Math.min(startIndex + KD_PAGE_SIZE, totalCount);
+      const pageItems = list.slice(startIndex, endIndex);
+
+      if (pageItems.length === 0) {
+        const tip = kdMaxDaysAgo === 0
+          ? '今日剛巧無符合此門檻的交叉股，可切換為「近 3 個交易日」或調整低／高檔位階門檻。'
+          : '查無符合條件的股票，請嘗試放寬位階門檻或清除搜尋條件。';
+        grid.innerHTML = `<div class="col-span-full py-10 px-4 text-center text-slate-400 text-xs glass-panel rounded-2xl">${tip}</div>`;
+      } else {
+        grid.innerHTML = pageItems.map(item => buildKdSquareTileHtml(item)).join('');
+      }
+
+      if (paginationInfo) {
+        paginationInfo.textContent = totalCount === 0
+          ? '無符合項目'
+          : `第 ${kdPage} / ${totalPages} 頁（第 ${startIndex + 1} - ${endIndex} 檔，共 ${totalCount} 檔）`;
+      }
+      if (paginationButtons) {
+        paginationButtons.innerHTML = renderPaginationButtonsHtml(kdPage, totalPages, 'changeKdPage');
+      }
+    }
+
+    /*************************************************************************
      * 8. LAYOUT SWITCHING, MODALS & EXPORT
      *************************************************************************/
     function switchLayout(mode) {
       const normalized = mode === 'split' ? 'watchlist' : mode;
-      const safeMode = ['home', 'watchlist', 'leaderboard', 'detail'].includes(normalized) ? normalized : 'home';
+      const safeMode = ['home', 'watchlist', 'leaderboard', 'kd', 'detail'].includes(normalized) ? normalized : 'home';
       currentLayout = safeMode;
 
       const homeEl = document.getElementById('homeViewContainer');
       const watchlistEl = document.getElementById('watchlistViewContainer');
       const leaderboardEl = document.getElementById('leaderboardViewContainer');
+      const kdEl = document.getElementById('kdViewContainer');
       const detailEl = document.getElementById('detailViewContainer');
       const navHomeBtn = document.getElementById('navHomeBtn');
       const siteFooter = document.getElementById('siteFooter');
@@ -7382,6 +8040,7 @@ const STOCK_PERF_PRESETS = {
       if (homeEl) homeEl.classList.toggle('hidden', safeMode !== 'home');
       if (watchlistEl) watchlistEl.classList.toggle('hidden', safeMode !== 'watchlist');
       if (leaderboardEl) leaderboardEl.classList.toggle('hidden', safeMode !== 'leaderboard');
+      if (kdEl) kdEl.classList.toggle('hidden', safeMode !== 'kd');
       if (detailEl) detailEl.classList.toggle('hidden', safeMode !== 'detail');
       if (navHomeBtn) navHomeBtn.classList.toggle('hidden', safeMode === 'home');
       if (siteFooter) siteFooter.classList.toggle('hidden', safeMode === 'home');
@@ -7390,11 +8049,16 @@ const STOCK_PERF_PRESETS = {
       if (safeMode === 'home') {
         const homeCountEl = document.getElementById('homeWatchlistCount');
         if (homeCountEl) homeCountEl.textContent = stocks.length;
+        updateHomeKdSummary();
       } else if (safeMode === 'watchlist') {
         renderWatchlistGrid();
       } else if (safeMode === 'leaderboard') {
         renderLeaderboard();
         syncLiveQuotes(false);
+      } else if (safeMode === 'kd') {
+        syncKdZoneOptions();
+        renderKdRadar();
+        if (Object.keys(technicalsStockMap || {}).length === 0) syncTechnicals();
       } else if (safeMode === 'detail') {
         renderRightDetailPanel();
       }

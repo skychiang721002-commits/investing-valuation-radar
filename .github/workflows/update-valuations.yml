@@ -44,11 +44,15 @@ jobs:
         run: |
           python3 scripts/update_analyst_ratings.py || echo "Warning: analyst_ratings partial update"
 
+      - name: Compute daily Taiwan Top 350+ KD(9,3,3) technical signals
+        run: |
+          python3 scripts/update_technicals.py || echo "Warning: technicals partial update"
+
       - name: Commit and push if updated
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/fundamentals.json data/analyst_ratings.json data/custom_watchlist.json
+          git add data/fundamentals.json data/analyst_ratings.json data/custom_watchlist.json data/technicals.json
           if git diff --staged --quiet; then
             echo "No changes in fundamentals/analyst_ratings, skipping commit."
           else
