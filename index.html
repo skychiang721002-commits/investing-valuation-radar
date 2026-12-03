@@ -174,10 +174,10 @@
           <i class="fa-solid fa-grid-2 text-cyan-400"></i>
           <span>功能主選單</span>
         </h2>
-        <span class="text-[11px] text-slate-500 font-mono">3 / 10 模組</span>
+        <span class="text-[11px] text-slate-500 font-mono">4 / 10 模組</span>
       </div>
 
-      <!-- 10-Slot Grid (2x5 Mobile / 5x2 Desktop): 3 active tiles drawn, 7 slots reserved as clean empty space -->
+      <!-- 10-Slot Grid (2x5 Mobile / 5x2 Desktop): 4 active tiles drawn, 6 slots reserved as clean empty space -->
       <div id="homeTilesGrid" class="flex-1 min-h-0 grid grid-cols-2 grid-rows-5 md:grid-cols-5 md:grid-rows-2 gap-2.5 sm:gap-4">
         <!-- Tile 1: 自選股查詢台 -->
         <button
@@ -239,8 +239,27 @@
           </div>
         </button>
 
-        <!-- Slots 4 ~ 10: Reserved open space (intentionally invisible) -->
-        <div aria-hidden="true"></div>
+        <!-- Tile 4: 族群強弱勢與資金輪動雷達 -->
+        <button
+          onclick="switchLayout('sector')"
+          class="w-full h-full rounded-2xl p-3 sm:p-4 bg-gradient-to-br from-emerald-950/60 via-slate-900/90 to-slate-950 border-2 border-emerald-500/45 hover:border-emerald-400 active:scale-[0.98] transition flex flex-col justify-between text-left shadow-lg shadow-emerald-950/30 group relative overflow-hidden"
+        >
+          <div class="flex items-center justify-between w-full">
+            <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 text-sm sm:text-xl group-hover:scale-110 transition">
+              <i class="fa-solid fa-fire-flame-curved"></i>
+            </div>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">04</span>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-white group-hover:text-emerald-200 transition truncate">族群輪動雷達</h3>
+            <div class="mt-0.5 flex items-center justify-between text-[11px] font-mono text-emerald-300 gap-1">
+              <span id="homeSectorSummary" class="truncate">資金熱度載入中</span>
+              <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition shrink-0"></i>
+            </div>
+          </div>
+        </button>
+
+        <!-- Slots 5 ~ 10: Reserved open space (intentionally invisible) -->
         <div aria-hidden="true"></div>
         <div aria-hidden="true"></div>
         <div aria-hidden="true"></div>
@@ -616,6 +635,155 @@
       <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-400">
         <div id="kdPaginationInfo" class="font-mono text-[11px]">載入中...</div>
         <div id="kdPaginationButtons" class="flex items-center gap-1 flex-wrap justify-center"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2.6: SECTOR ROTATION & CAPITAL FLOW RADAR (Module 04)          -->
+    <!-- =================================================================== -->
+    <section id="sectorViewContainer" class="hidden space-y-3.5">
+      <!-- Top Bar: Back + Title + Granularity Toggle + Market Summary -->
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 min-w-0 flex-wrap">
+          <button onclick="switchLayout('home')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-arrow-left text-emerald-400"></i>
+            <span>首頁</span>
+          </button>
+          <h2 class="text-base sm:text-lg font-bold text-white truncate flex items-center gap-1.5">
+            <i class="fa-solid fa-fire-flame-curved text-emerald-400 text-sm"></i>
+            <span>族群強弱與資金輪動雷達</span>
+          </h2>
+          <!-- Granularity Toggle: Sub-Industry vs Macro Sector -->
+          <div class="inline-flex rounded-xl bg-slate-950 p-0.5 border border-emerald-500/40 shrink-0" role="group" aria-label="切換分類層級">
+            <button id="btnSectorGranPeer" onclick="setSectorGranularity('peerGroup')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-emerald-500/25 text-emerald-200 border border-emerald-400/50">
+              細分族群
+            </button>
+            <button id="btnSectorGranSector" onclick="setSectorGranularity('sector')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+              大產業
+            </button>
+          </div>
+        </div>
+        <span id="sectorMarketBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-mono">
+          資料載入中...
+        </span>
+      </div>
+
+      <!-- Primary Control Panel -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 space-y-2.5">
+        <!-- 3 Primary Modes: Heatmap | Catch-up Buy | Exit / Trim Alert -->
+        <div class="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-950 p-1 border border-slate-800">
+          <button id="btnSectorTabHeatmap" onclick="setSectorTab('heatmap')" class="px-2 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-200 border border-emerald-500/45">
+            <span>🗺️ 族群輪動</span>
+            <span id="sectorCountGroups" class="px-1.5 py-0.5 rounded-full bg-emerald-500/25 text-[10px] font-mono">0</span>
+          </button>
+          <button id="btnSectorTabBuy" onclick="setSectorTab('laggardBuy')" class="px-2 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+            <span>💎 強勢補漲</span>
+            <span id="sectorCountBuy" class="px-1.5 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono">0</span>
+          </button>
+          <button id="btnSectorTabSell" onclick="setSectorTab('exitAlert')" class="px-2 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+            <span>🚨 轉弱減碼</span>
+            <span id="sectorCountSell" class="px-1.5 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono">0</span>
+          </button>
+        </div>
+
+        <!-- Secondary Controls: Timeframe Pills + Search + Sort / Watchlist Filter -->
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2 text-xs">
+          <!-- Timeframe Selector -->
+          <div class="inline-flex rounded-xl bg-slate-950 p-0.5 border border-slate-800 shrink-0 justify-between sm:justify-start" role="group" aria-label="漲跌幅週期">
+            <button id="btnSectorTfD1" onclick="setSectorTimeframe('d1')" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200">今日</button>
+            <button id="btnSectorTfW1" onclick="setSectorTimeframe('w1')" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition bg-cyan-500/20 text-cyan-200 border border-cyan-500/40">近1週</button>
+            <button id="btnSectorTfM1" onclick="setSectorTimeframe('m1')" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200">近1月</button>
+            <button id="btnSectorTfQ1" onclick="setSectorTimeframe('q1')" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200">近1季</button>
+            <button id="btnSectorTfY1" onclick="setSectorTimeframe('y1')" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200">近1年</button>
+          </div>
+
+          <div class="relative flex-1 min-w-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <input
+              id="sectorSearchInput"
+              type="text"
+              placeholder="搜尋族群、代碼或股名（如 半導體、航運、2330）..."
+              oninput="sectorScannerPage = 1; sectorSearchQuery = this.value.trim().toLowerCase(); renderSectorRadar();"
+              class="w-full bg-slate-950/90 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 text-xs"
+            />
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <select
+              id="sectorSortSelect"
+              onchange="sectorSortBy = this.value; renderSectorRadar();"
+              class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-400"
+              title="排序依據"
+            >
+              <option value="perfDesc">排序：漲幅強→弱</option>
+              <option value="perfAsc">排序：跌幅弱→強</option>
+              <option value="turnoverDesc">資金成交值佔比</option>
+              <option value="breadthDesc">上漲家數廣度</option>
+              <option value="fairUpsideDesc">族群估值折價</option>
+            </select>
+
+            <button
+              id="btnSectorWatchlistOnly"
+              onclick="toggleSectorWatchlistOnly()"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold"
+              title="篩選僅含自選股的族群或個股"
+            >
+              <i class="fa-solid fa-star text-amber-400"></i>
+              <span id="btnSectorWatchlistOnlyText">含自選：全部</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Strategy Explanation Strip -->
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 pt-1 border-t border-slate-800/70 flex-wrap">
+          <span id="sectorModeHint">四象限輪動依據：X 軸「近 1 月相對強弱」× Y 軸「近 1 週相對動能」・點擊族群卡展開成分股與補漲／減碼名單。</span>
+          <span class="font-mono text-[10px] text-slate-500">台股標準：紅漲綠跌・資金佔比依 350+ 檔成交值計算</span>
+        </div>
+      </div>
+
+      <!-- TAB 1: HEATMAP + RRG QUADRANT + SELECTED GROUP DEEP-DIVE -->
+      <div id="sectorHeatmapSection" class="space-y-3.5">
+        <!-- 4-Quadrant Rotation Filter Cards -->
+        <div id="sectorQuadrantBar" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+
+        <!-- Interactive SVG RRG 4-Quadrant Rotation Scatter Chart -->
+        <div class="glass-panel rounded-2xl p-3 sm:p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-compass-drafting text-cyan-400"></i>
+                <span>四象限資金輪動圖 (RRG 動能座標)</span>
+              </span>
+              <span class="hidden sm:inline text-[10px] text-slate-400 font-mono">泡泡大小 = 資金成交值佔比・點擊泡泡看成分股</span>
+            </div>
+            <button
+              id="btnToggleSectorChart"
+              onclick="toggleSectorRrgChart()"
+              class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-semibold text-slate-300 transition"
+            >
+              收合圖表
+            </button>
+          </div>
+          <div id="sectorRrgChartWrap" class="w-full overflow-hidden rounded-xl bg-slate-950/90 border border-slate-800/90 p-2">
+            <div id="sectorRrgSvgContainer" class="w-full"></div>
+          </div>
+        </div>
+
+        <!-- Selected Group Deep-Dive Workbench (Shown when a group is clicked) -->
+        <div id="sectorDetailPanel" class="hidden glass-panel rounded-2xl p-3.5 sm:p-4 border-2 border-emerald-500/45 space-y-3"></div>
+
+        <!-- Sector Heatmap Cards Grid -->
+        <div id="sectorHeatmapGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3"></div>
+      </div>
+
+      <!-- TAB 2 & 3: CROSS-SECTOR CATCH-UP BUY / EXIT ALERT SCANNER -->
+      <div id="sectorScannerSection" class="hidden space-y-3">
+        <div id="sectorScannerBanner" class="rounded-2xl p-3 sm:p-3.5 border text-xs"></div>
+        <div id="sectorScannerGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3.5"></div>
+        <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-400">
+          <div id="sectorScannerPaginationInfo" class="font-mono text-[11px]">載入中...</div>
+          <div id="sectorScannerPaginationButtons" class="flex items-center gap-1 flex-wrap justify-center"></div>
+        </div>
       </div>
     </section>
 
@@ -4491,8 +4659,10 @@ const STOCK_PERF_PRESETS = {
         }
         saveToStorage();
         renderApp();
+        if (typeof updateHomeSectorSummary === 'function') updateHomeSectorSummary();
         if (typeof currentLayout !== 'undefined' && currentLayout === 'leaderboard') renderLeaderboard();
         if (typeof currentLayout !== 'undefined' && currentLayout === 'kd') renderKdRadar();
+        if (typeof currentLayout !== 'undefined' && currentLayout === 'sector' && typeof renderSectorRadar === 'function') renderSectorRadar();
         return true;
       } catch (err) {
         console.warn('syncFundamentals warning:', err);
@@ -4544,7 +4714,9 @@ const STOCK_PERF_PRESETS = {
           summary: data.summary || {}
         };
         updateHomeKdSummary();
+        if (typeof updateHomeSectorSummary === 'function') updateHomeSectorSummary();
         if (typeof currentLayout !== 'undefined' && currentLayout === 'kd') renderKdRadar();
+        if (typeof currentLayout !== 'undefined' && currentLayout === 'sector' && typeof renderSectorRadar === 'function') renderSectorRadar();
         if (typeof currentLayout !== 'undefined' && currentLayout === 'detail') renderRightDetailPanel();
         return true;
       } catch (err) {
@@ -6527,7 +6699,7 @@ const STOCK_PERF_PRESETS = {
 
     function openStockDetail(code, fromView = 'watchlist', readOnly = false) {
       selectedCode = code;
-      detailBackView = (fromView === 'leaderboard' || fromView === 'kd') ? fromView : 'watchlist';
+      detailBackView = (fromView === 'leaderboard' || fromView === 'kd' || fromView === 'sector') ? fromView : 'watchlist';
       detailReadOnly = Boolean(readOnly);
 
       const backLabel = document.getElementById('detailBackBtnLabel');
@@ -6537,6 +6709,8 @@ const STOCK_PERF_PRESETS = {
           backLabel.textContent = `返回 Top 100 榜單 (第 ${lbPage} 頁)`;
         } else if (detailBackView === 'kd') {
           backLabel.textContent = `返回 KD 技術雷達 (第 ${kdPage} 頁)`;
+        } else if (detailBackView === 'sector') {
+          backLabel.textContent = '返回族群輪動雷達';
         } else {
           backLabel.textContent = `返回自選股查詢台 (第 ${wlPage} 頁)`;
         }
@@ -6545,6 +6719,9 @@ const STOCK_PERF_PRESETS = {
         if (detailBackView === 'kd') {
           sourceBadge.textContent = '技術面 KD 雷達・唯讀檢視';
           sourceBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-violet-500/15 border border-violet-500/35 text-violet-300';
+        } else if (detailBackView === 'sector') {
+          sourceBadge.textContent = '族群輪動雷達・唯讀檢視';
+          sourceBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-emerald-500/15 border border-emerald-500/35 text-emerald-300';
         } else if (detailReadOnly) {
           sourceBadge.textContent = 'Top 100 榜單・唯讀檢視';
           sourceBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-amber-500/15 border border-amber-500/35 text-amber-300';
@@ -6560,6 +6737,7 @@ const STOCK_PERF_PRESETS = {
     function goBackFromDetail() {
       if (detailBackView === 'leaderboard') switchLayout('leaderboard');
       else if (detailBackView === 'kd') switchLayout('kd');
+      else if (detailBackView === 'sector') switchLayout('sector');
       else switchLayout('watchlist');
     }
 
@@ -7276,6 +7454,9 @@ const STOCK_PERF_PRESETS = {
       }
       if (currentLayout === 'kd') {
         renderKdRadar();
+      }
+      if (currentLayout === 'sector' && typeof renderSectorRadar === 'function') {
+        renderSectorRadar();
       }
     }
 
@@ -8151,17 +8332,1037 @@ const STOCK_PERF_PRESETS = {
     }
 
     /*************************************************************************
+     * 7.3 SECTOR ROTATION & CAPITAL FLOW RADAR CONTROLLER (Module 04)
+     *************************************************************************/
+    const SECTOR_ZH_MAP = {
+      // Granular Sub-Industries (peerGroup)
+      'Semiconductors': { zh: '半導體晶片', short: '半導體' },
+      'Semiconductor Equipment & Materials': { zh: '半導體設備材料', short: '設備材料' },
+      'Electronic Components': { zh: '電子零組件 / AI供應鏈', short: '電子零組件' },
+      'Computer Hardware': { zh: '電腦硬體 / 伺服器', short: '電腦伺服器' },
+      'Electronics & Computer Distribution': { zh: '電子通路', short: '電子通路' },
+      'Communication Equipment': { zh: '網通設備', short: '網通' },
+      'Telecom Services': { zh: '電信服務', short: '電信' },
+      'Electrical Equipment & Parts': { zh: '重電與電機設備', short: '重電電機' },
+      'Specialty Industrial Machinery': { zh: '工具機與精密機械', short: '精密機械' },
+      'Engineering & Construction': { zh: '營造工程', short: '營造' },
+      'Marine Shipping': { zh: '海運航運', short: '航運' },
+      'Banks - Regional': { zh: '銀行股', short: '銀行' },
+      'Financial Services': { zh: '金控與證券保險', short: '金控保險' },
+      'Real Estate - Development': { zh: '營建開發', short: '營建' },
+      'Real Estate': { zh: '不動產資產', short: '不動產' },
+      'Steel': { zh: '鋼鐵金屬', short: '鋼鐵' },
+      'Specialty Chemicals': { zh: '特用化學', short: '特化' },
+      'Basic Materials': { zh: '塑化與原物料', short: '塑化原物料' },
+      'Building Materials': { zh: '水泥建材', short: '水泥建材' },
+      'Packaged Foods': { zh: '食品飲料', short: '食品' },
+      'Textile Manufacturing': { zh: '紡織成衣', short: '紡織' },
+      'Biotechnology': { zh: '生技製藥', short: '生技' },
+      'Healthcare': { zh: '醫療保健', short: '醫療' },
+      'Leisure': { zh: '觀光休閒', short: '觀光' },
+      'Consumer Cyclical': { zh: '汽車與週期消費', short: '汽車消費' },
+      'Consumer Defensive': { zh: '民生必需消費', short: '民生消費' },
+      'Industrials': { zh: '工業製造與運輸', short: '工業運輸' },
+      'Technology': { zh: '科技電子', short: '科技電子' },
+      'Energy': { zh: '能源油電', short: '能源' },
+      'Communication Services': { zh: '通訊與媒體', short: '通訊媒體' },
+      'Market': { zh: '其他綜合', short: '其他' },
+    };
+
+    const SECTOR_QUADRANT_META = {
+      leading: {
+        key: 'leading',
+        label: '🔥 領漲主流',
+        short: '領漲主流',
+        desc: '1月強＋1週強・資金持續擁抱',
+        badgeCls: 'bg-rose-500/20 text-rose-200 border-rose-500/50',
+        cardActive: 'bg-rose-500/20 border-rose-400 text-rose-200',
+        dotFill: '#fb7185',
+        dotStroke: '#ffe4e6',
+      },
+      improving: {
+        key: 'improving',
+        label: '🚀 轉強起漲',
+        short: '轉強起漲',
+        desc: '1月弱→1週轉強・輪動新星卡位',
+        badgeCls: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50',
+        cardActive: 'bg-cyan-500/20 border-cyan-400 text-cyan-200',
+        dotFill: '#22d3ee',
+        dotStroke: '#cffafe',
+      },
+      weakening: {
+        key: 'weakening',
+        label: '⚠️ 高檔轉弱',
+        short: '高檔轉弱',
+        desc: '1月強→1週轉弱・留意獲利了結',
+        badgeCls: 'bg-amber-500/20 text-amber-200 border-amber-500/50',
+        cardActive: 'bg-amber-500/20 border-amber-400 text-amber-200',
+        dotFill: '#fbbf24',
+        dotStroke: '#fef3c7',
+      },
+      lagging: {
+        key: 'lagging',
+        label: '❄️ 弱勢失血',
+        short: '弱勢失血',
+        desc: '1月弱＋1週弱・資金撤出避開接刀',
+        badgeCls: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50',
+        cardActive: 'bg-emerald-500/20 border-emerald-400 text-emerald-200',
+        dotFill: '#34d399',
+        dotStroke: '#d1fae5',
+      },
+    };
+
+    const SECTOR_TF_LABELS = { d1: '今日', w1: '近1週', m1: '近1月', q1: '近1季', y1: '近1年' };
+
+    let sectorTab = 'heatmap'; // 'heatmap' | 'laggardBuy' | 'exitAlert'
+    let sectorGranularity = 'peerGroup'; // 'peerGroup' | 'sector'
+    let sectorTimeframe = 'w1'; // 'd1' | 'w1' | 'm1' | 'q1' | 'y1'
+    let sectorQuadrantFilter = 'all'; // 'all' | 'leading' | 'improving' | 'weakening' | 'lagging'
+    let sectorSortBy = 'perfDesc'; // 'perfDesc' | 'perfAsc' | 'turnoverDesc' | 'breadthDesc' | 'fairUpsideDesc'
+    let sectorSearchQuery = '';
+    let sectorWatchlistOnly = false;
+    let sectorSelectedGroup = null;
+    let sectorDetailSubTab = 'catchup'; // 'catchup' | 'leaders' | 'overheat' | 'all'
+    let sectorRrgChartCollapsed = false;
+    let sectorScannerPage = 1;
+    const SECTOR_SCANNER_PAGE_SIZE = 10;
+
+    function getSectorLabel(rawKey, shortMode = false) {
+      const entry = SECTOR_ZH_MAP[rawKey];
+      if (entry) return shortMode ? entry.short : entry.zh;
+      return rawKey || '未分類';
+    }
+
+    function calcMedianNum(arr) {
+      if (!arr || arr.length === 0) return null;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function computeSectorRotationModel(granularity = sectorGranularity) {
+      const fundEntries = Object.entries(fundamentalsStockMap || {});
+      if (fundEntries.length === 0) return null;
+
+      const liveMap = new Map();
+      getCombinedStockPool().forEach(s => liveMap.set(s.code, s));
+      const watchlistSet = new Set(stocks.map(s => s.code));
+
+      const enrichedStocks = [];
+      let totalTurnover = 0;
+
+      fundEntries.forEach(([code, f]) => {
+        const t = (technicalsStockMap && technicalsStockMap[code]) || null;
+        const live = liveMap.get(code) || null;
+        const perf = f.perf || {};
+        const price = (live && live.price > 0)
+          ? live.price
+          : ((t && t.price > 0) ? t.price : (perf.basePrice > 0 ? perf.basePrice : 0));
+        const prevClose = (live && live.prevClose > 0)
+          ? live.prevClose
+          : ((t && t.prevClose > 0) ? t.prevClose : 0);
+        const d1 = (price > 0 && prevClose > 0)
+          ? ((price / prevClose - 1) * 100)
+          : ((t && typeof t.chgPct === 'number') ? t.chgPct : 0);
+        const w1 = typeof perf.w1 === 'number' ? perf.w1 : 0;
+        const m1 = typeof perf.m1 === 'number' ? perf.m1 : 0;
+        const q1 = typeof perf.q1 === 'number' ? perf.q1 : 0;
+        const y1 = typeof perf.y1 === 'number' ? perf.y1 : 0;
+        const vol = (t && t.volume > 0) ? t.volume : 0;
+        const turnover = (price > 0 && vol > 0) ? (price * vol) : 0;
+        totalTurnover += turnover;
+
+        const fairValue = (f.fairValue > 0) ? f.fairValue : ((live && live.fairValue > 0) ? live.fairValue : 0);
+        const analystTarget = (f.analystTarget > 0) ? f.analystTarget : ((live && live.analystTarget > 0) ? live.analystTarget : 0);
+        const fairUpside = calcUpside(fairValue, price);
+        const analystUpside = calcUpside(analystTarget, price);
+        const qualityScore = (f.quality && f.quality.score != null) ? f.quality.score : null;
+        const dailyKd = (t && (t.daily || t)) || null;
+        const k = dailyKd && typeof dailyKd.k === 'number' ? dailyKd.k : null;
+        const d = dailyKd && typeof dailyKd.d === 'number' ? dailyKd.d : null;
+        const kdBull = (k !== null && d !== null) ? (k > d) : null;
+        const hasDeathCross = Boolean(dailyKd && dailyKd.deathCross && (dailyKd.deathCross.barsAgo ?? dailyKd.deathCross.daysAgo ?? 99) <= 4);
+        const hasGoldenCross = Boolean(dailyKd && dailyKd.goldenCross && (dailyKd.goldenCross.barsAgo ?? dailyKd.goldenCross.daysAgo ?? 99) <= 4);
+
+        const groupKey = granularity === 'sector'
+          ? (f.sector || 'Market')
+          : (f.peerGroup || f.sector || 'Market');
+
+        enrichedStocks.push({
+          code,
+          name: f.name || (live && live.name) || code,
+          market: f.market || 'TWSE',
+          sector: f.sector || '',
+          peerGroup: f.peerGroup || '',
+          groupKey,
+          groupZh: getSectorLabel(groupKey, false),
+          groupShort: getSectorLabel(groupKey, true),
+          price,
+          prevClose,
+          d1,
+          w1,
+          m1,
+          q1,
+          y1,
+          volume: vol,
+          turnover,
+          fairValue,
+          analystTarget,
+          fairUpside,
+          analystUpside,
+          qualityScore,
+          divYield: typeof f.divYield === 'number' ? f.divYield : null,
+          k,
+          d,
+          kdBull,
+          hasGoldenCross,
+          hasDeathCross,
+          inWatchlist: watchlistSet.has(code),
+        });
+      });
+
+      const groupBuckets = new Map();
+      enrichedStocks.forEach(st => {
+        if (!groupBuckets.has(st.groupKey)) groupBuckets.set(st.groupKey, []);
+        groupBuckets.get(st.groupKey).push(st);
+      });
+
+      const minMembers = granularity === 'peerGroup' ? 2 : 1;
+      const groups = [];
+      groupBuckets.forEach((members, key) => {
+        if (members.length < minMembers) return;
+        const n = members.length;
+        const avg = (field) => members.reduce((s, x) => s + (x[field] || 0), 0) / n;
+        const avgD1 = avg('d1');
+        const avgW1 = avg('w1');
+        const avgM1 = avg('m1');
+        const avgQ1 = avg('q1');
+        const avgY1 = avg('y1');
+        const groupTurnover = members.reduce((s, x) => s + x.turnover, 0);
+        const turnoverShare = totalTurnover > 0 ? (groupTurnover / totalTurnover * 100) : 0;
+
+        const fvList = members.map(x => x.fairUpside).filter(v => v !== null && Number.isFinite(v));
+        const medianFairUpside = calcMedianNum(fvList);
+        const kdTracked = members.filter(x => x.kdBull !== null);
+        const kdBullPct = kdTracked.length > 0
+          ? (kdTracked.filter(x => x.kdBull).length / kdTracked.length * 100)
+          : 50;
+        const watchlistMembers = members.filter(x => x.inWatchlist);
+
+        groups.push({
+          key,
+          zh: getSectorLabel(key, false),
+          short: getSectorLabel(key, true),
+          count: n,
+          members,
+          perf: { d1: avgD1, w1: avgW1, m1: avgM1, q1: avgQ1, y1: avgY1 },
+          turnoverVal: groupTurnover,
+          turnoverBillion: groupTurnover / 1e8,
+          turnoverShare,
+          medianFairUpside,
+          kdBullPct,
+          watchlistCount: watchlistMembers.length,
+          watchlistCodes: watchlistMembers.map(x => x.code),
+          quadrant: 'leading',
+        });
+      });
+
+      // Group-level medians for balanced RRG 4-Quadrant relative strength classification
+      const medW1 = calcMedianNum(groups.map(g => g.perf.w1)) ?? 0;
+      const medM1 = calcMedianNum(groups.map(g => g.perf.m1)) ?? 0;
+      const groupByKey = new Map();
+
+      groups.forEach(g => {
+        const relM1 = g.perf.m1 - medM1;
+        const relW1 = g.perf.w1 - medW1;
+        g.relM1 = relM1;
+        g.relW1 = relW1;
+        if (relM1 >= 0 && relW1 >= 0) g.quadrant = 'leading';
+        else if (relM1 < 0 && relW1 >= 0) g.quadrant = 'improving';
+        else if (relM1 >= 0 && relW1 < 0) g.quadrant = 'weakening';
+        else g.quadrant = 'lagging';
+
+        const tfVal = g.perf[sectorTimeframe] ?? g.perf.w1;
+        g.activePerf = tfVal;
+        const adv = g.members.filter(m => (m[sectorTimeframe] ?? 0) > 0).length;
+        const dec = g.members.filter(m => (m[sectorTimeframe] ?? 0) < 0).length;
+        g.advCount = adv;
+        g.decCount = dec;
+        g.breadthPct = g.count > 0 ? (adv / g.count * 100) : 0;
+
+        const sortedLeaders = [...g.members].sort((a, b) => (b[sectorTimeframe] ?? -999) - (a[sectorTimeframe] ?? -999));
+        g.leaders = sortedLeaders.slice(0, 2);
+        groupByKey.set(g.key, g);
+      });
+
+      // Cross-sector actionable lists:
+      // 1) Catch-up Buy Candidates (Strong/Improving group + lagging group avg + undervalued + quality >= 3)
+      const laggardBuyList = [];
+      // 2) Exit / Trim Alert Candidates (Weakening/Lagging group OR overvalued/overheated)
+      const exitAlertList = [];
+
+      enrichedStocks.forEach(st => {
+        const grp = groupByKey.get(st.groupKey);
+        if (!grp) return;
+        const stTf = st[sectorTimeframe] ?? 0;
+        const lagVsGroup = stTf - grp.activePerf;
+        const enriched = {
+          ...st,
+          groupQuad: grp.quadrant,
+          groupPerf: grp.activePerf,
+          groupTurnoverShare: grp.turnoverShare,
+          lagVsGroup,
+        };
+
+        const isStrongGroup = (grp.quadrant === 'leading' || grp.quadrant === 'improving');
+        const isWeakGroup = (grp.quadrant === 'weakening' || grp.quadrant === 'lagging');
+
+        // Catch-up Buy criteria
+        if (
+          isStrongGroup &&
+          lagVsGroup < 0 &&
+          st.fairUpside !== null && st.fairUpside >= 8 &&
+          (st.qualityScore === null || st.qualityScore >= 3)
+        ) {
+          const kdBonus = (st.kdBull && (st.k === null || st.k <= 65)) ? 12 : (st.hasGoldenCross ? 15 : 0);
+          const anaBonus = (st.analystUpside !== null && st.analystUpside > 5) ? 10 : 0;
+          const catchupScore = Math.min(st.fairUpside, 80) * 0.8 + Math.min(Math.abs(lagVsGroup), 20) * 1.2 + Math.max(grp.relW1, 0) * 1.5 + kdBonus + anaBonus;
+          laggardBuyList.push({
+            ...enriched,
+            catchupScore,
+            signalTag: grp.quadrant === 'improving' ? '🚀 轉強族群補漲' : '🔥 主流族群補漲',
+          });
+        }
+
+        // Exit / Trim Alert criteria
+        const isOvervalued = (st.fairUpside !== null && st.fairUpside <= -10);
+        const isSevereOvervalued = (st.fairUpside !== null && st.fairUpside <= -18);
+        const isKdWeak = (st.kdBull === false || st.hasDeathCross);
+        const isOverheated = (st.k !== null && st.k >= 78) || (lagVsGroup >= 8);
+
+        let alertReason = null;
+        let alertSeverity = 0;
+        if (isWeakGroup && isOvervalued && isKdWeak) {
+          alertReason = '族群失血＋高估＋KD偏空';
+          alertSeverity = 3;
+        } else if (isSevereOvervalued && (isOverheated || isKdWeak)) {
+          alertReason = isKdWeak ? '嚴重溢價＋技術轉弱' : '嚴重溢價＋高檔過熱';
+          alertSeverity = 3;
+        } else if (isWeakGroup && (isOvervalued || (st.hasDeathCross && stTf < 0))) {
+          alertReason = isOvervalued ? '資金轉弱族群＋模型溢價' : '資金轉弱族群＋KD死叉';
+          alertSeverity = 2;
+        } else if (st.inWatchlist && isWeakGroup && isKdWeak) {
+          alertReason = '自選股所屬族群轉弱＋KD偏空';
+          alertSeverity = 2;
+        }
+
+        if (alertReason) {
+          exitAlertList.push({
+            ...enriched,
+            alertReason,
+            alertSeverity,
+            exitScore: alertSeverity * 100 + (st.inWatchlist ? 80 : 0) + (st.fairUpside !== null ? Math.max(0, -st.fairUpside) : 0) + Math.max(0, -grp.relW1) * 3,
+          });
+        }
+      });
+
+      laggardBuyList.sort((a, b) => b.catchupScore - a.catchupScore);
+      exitAlertList.sort((a, b) => b.exitScore - a.exitScore);
+
+      return {
+        groups,
+        groupByKey,
+        enrichedStocks,
+        medW1,
+        medM1,
+        totalTurnoverBillion: totalTurnover / 1e8,
+        laggardBuyList,
+        exitAlertList,
+      };
+    }
+
+    function updateHomeSectorSummary() {
+      const el = document.getElementById('homeSectorSummary');
+      if (!el) return;
+      const model = computeSectorRotationModel('peerGroup');
+      if (!model || !model.groups.length) {
+        el.textContent = '資金熱度載入中';
+        return;
+      }
+      const hottest = [...model.groups].sort((a, b) => b.perf.w1 - a.perf.w1)[0];
+      const sign = hottest.perf.w1 >= 0 ? '+' : '';
+      el.innerHTML = `熱：<strong>${hottest.short}</strong> ${sign}${hottest.perf.w1.toFixed(1)}%`;
+    }
+
+    function setSectorTab(tab) {
+      sectorTab = ['heatmap', 'laggardBuy', 'exitAlert'].includes(tab) ? tab : 'heatmap';
+      sectorScannerPage = 1;
+      renderSectorRadar();
+    }
+
+    function setSectorGranularity(gran) {
+      sectorGranularity = gran === 'sector' ? 'sector' : 'peerGroup';
+      sectorSelectedGroup = null;
+      sectorScannerPage = 1;
+      renderSectorRadar();
+    }
+
+    function setSectorTimeframe(tf) {
+      sectorTimeframe = ['d1', 'w1', 'm1', 'q1', 'y1'].includes(tf) ? tf : 'w1';
+      sectorScannerPage = 1;
+      renderSectorRadar();
+    }
+
+    function setSectorQuadrantFilter(q) {
+      sectorQuadrantFilter = (sectorQuadrantFilter === q) ? 'all' : q;
+      renderSectorRadar();
+    }
+
+    function toggleSectorWatchlistOnly() {
+      sectorWatchlistOnly = !sectorWatchlistOnly;
+      sectorScannerPage = 1;
+      renderSectorRadar();
+    }
+
+    function toggleSectorRrgChart() {
+      sectorRrgChartCollapsed = !sectorRrgChartCollapsed;
+      const wrap = document.getElementById('sectorRrgChartWrap');
+      const btn = document.getElementById('btnToggleSectorChart');
+      if (wrap) wrap.classList.toggle('hidden', sectorRrgChartCollapsed);
+      if (btn) btn.textContent = sectorRrgChartCollapsed ? '展開圖表' : '收合圖表';
+    }
+
+    function selectSectorGroup(groupKey, scrollToPanel = false) {
+      if (sectorSelectedGroup === groupKey && !scrollToPanel) {
+        sectorSelectedGroup = null;
+      } else {
+        sectorSelectedGroup = groupKey;
+      }
+      renderSectorRadar();
+      if (sectorSelectedGroup && scrollToPanel) {
+        const panel = document.getElementById('sectorDetailPanel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function setSectorDetailSubTab(subTab) {
+      sectorDetailSubTab = subTab;
+      renderSectorRadar();
+    }
+
+    function changeSectorScannerPage(p) {
+      sectorScannerPage = Math.max(1, p);
+      renderSectorRadar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function addStockFromSector(code, evt) {
+      if (evt) evt.stopPropagation();
+      addStockToRadar(code, true);
+      renderSectorRadar();
+    }
+
+    function buildSectorRrgSvgHtml(groups) {
+      if (!groups || groups.length === 0) {
+        return '<div class="py-8 text-center text-xs text-slate-500">暫無族群輪動座標資料</div>';
+      }
+      const W = 680;
+      const H = 290;
+      const padL = 44;
+      const padR = 24;
+      const padT = 24;
+      const padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxAbsX = Math.max(6, ...groups.map(g => Math.abs(g.relM1))) * 1.15;
+      const maxAbsY = Math.max(4, ...groups.map(g => Math.abs(g.relW1))) * 1.15;
+
+      const xToPx = (v) => padL + ((v + maxAbsX) / (2 * maxAbsX)) * plotW;
+      const yToPx = (v) => padT + ((maxAbsY - v) / (2 * maxAbsY)) * plotH;
+      const cx0 = xToPx(0);
+      const cy0 = yToPx(0);
+
+      // Decide which bubbles get always-visible labels (top turnover + top/bottom W1 + selected)
+      const labelKeys = new Set();
+      [...groups].sort((a, b) => b.turnoverShare - a.turnoverShare).slice(0, 6).forEach(g => labelKeys.add(g.key));
+      [...groups].sort((a, b) => b.relW1 - a.relW1).slice(0, 3).forEach(g => labelKeys.add(g.key));
+      [...groups].sort((a, b) => a.relW1 - b.relW1).slice(0, 2).forEach(g => labelKeys.add(g.key));
+      if (sectorSelectedGroup) labelKeys.add(sectorSelectedGroup);
+
+      // Draw larger bubbles first so smaller ones stay clickable
+      const drawOrder = [...groups].sort((a, b) => b.turnoverShare - a.turnoverShare);
+      const bubblesSvg = drawOrder.map(g => {
+        const px = xToPx(g.relM1);
+        const py = yToPx(g.relW1);
+        const r = Math.max(5.5, Math.min(22, 4.5 + Math.sqrt(g.turnoverShare) * 2.8));
+        const qm = SECTOR_QUADRANT_META[g.quadrant];
+        const isSelected = sectorSelectedGroup === g.key;
+        const safeKey = g.key.replace(/'/g, "\\'");
+        const showLabel = labelKeys.has(g.key);
+        const lblX = px + (px > W - 110 ? -(r + 4) : (r + 4));
+        const lblAnchor = px > W - 110 ? 'end' : 'start';
+        const w1Sign = g.perf.w1 >= 0 ? '+' : '';
+        const m1Sign = g.perf.m1 >= 0 ? '+' : '';
+
+        return `
+          <g class="cursor-pointer group" onclick="selectSectorGroup('${safeKey}', true)">
+            <title>${g.zh} (${g.count}檔)｜${qm.short}｜1週 ${w1Sign}${g.perf.w1.toFixed(1)}%・1月 ${m1Sign}${g.perf.m1.toFixed(1)}%｜資金佔比 ${g.turnoverShare.toFixed(1)}%</title>
+            ${isSelected ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(r + 4).toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="3 2" />` : ''}
+            <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r.toFixed(1)}" fill="${qm.dotFill}" fill-opacity="${isSelected ? '0.92' : '0.68'}" stroke="${isSelected ? '#ffffff' : qm.dotStroke}" stroke-width="${isSelected ? '2' : '1.1'}" />
+            ${showLabel ? `<text x="${lblX.toFixed(1)}" y="${(py + 3).toFixed(1)}" text-anchor="${lblAnchor}" fill="${isSelected ? '#ffffff' : '#e2e8f0'}" font-size="${isSelected ? '11' : '10'}" font-weight="${isSelected ? '700' : '600'}" style="paint-order:stroke;stroke:#060a12;stroke-width:3px;stroke-linejoin:round;">${g.short}</text>` : ''}
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[290px] select-none" role="img" aria-label="族群四象限資金輪動圖">
+          <!-- Quadrant Tints -->
+          <rect x="${cx0}" y="${padT}" width="${W - padR - cx0}" height="${cy0 - padT}" fill="rgba(244,63,94,0.08)" />
+          <rect x="${padL}" y="${padT}" width="${cx0 - padL}" height="${cy0 - padT}" fill="rgba(6,182,212,0.08)" />
+          <rect x="${cx0}" y="${cy0}" width="${W - padR - cx0}" height="${H - padB - cy0}" fill="rgba(245,158,11,0.07)" />
+          <rect x="${padL}" y="${cy0}" width="${cx0 - padL}" height="${H - padB - cy0}" fill="rgba(16,185,129,0.07)" />
+
+          <!-- Outer Frame & Crosshairs -->
+          <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="#1e293b" stroke-width="1" />
+          <line x1="${cx0}" y1="${padT}" x2="${cx0}" y2="${H - padB}" stroke="#475569" stroke-width="1" stroke-dasharray="4 3" />
+          <line x1="${padL}" y1="${cy0}" x2="${W - padR}" y2="${cy0}" stroke="#475569" stroke-width="1" stroke-dasharray="4 3" />
+
+          <!-- Quadrant Corner Labels -->
+          <text x="${W - padR - 8}" y="${padT + 15}" text-anchor="end" fill="#fda4af" font-size="11" font-weight="700">🔥 領漲主流</text>
+          <text x="${padL + 8}" y="${padT + 15}" text-anchor="start" fill="#67e8f9" font-size="11" font-weight="700">🚀 轉強起漲 (輪動卡位)</text>
+          <text x="${W - padR - 8}" y="${H - padB - 8}" text-anchor="end" fill="#fcd34d" font-size="11" font-weight="700">⚠️ 高檔轉弱 (留意減碼)</text>
+          <text x="${padL + 8}" y="${H - padB - 8}" text-anchor="start" fill="#6ee7b7" font-size="11" font-weight="700">❄️ 弱勢失血</text>
+
+          <!-- Axis Captions -->
+          <text x="${cx0}" y="${H - 9}" text-anchor="middle" fill="#94a3b8" font-size="10">← 近1月相對弱勢 ｜ 中期趨勢 (1M 相對中位) ｜ 近1月相對強勢 →</text>
+          <text x="14" y="${cy0}" text-anchor="middle" fill="#94a3b8" font-size="10" transform="rotate(-90 14 ${cy0})">短期動能 (1W)</text>
+
+          <!-- Sector Bubbles -->
+          ${bubblesSvg}
+        </svg>
+      `;
+    }
+
+    function buildSectorHeatmapCardHtml(g) {
+      const qm = SECTOR_QUADRANT_META[g.quadrant];
+      const val = g.activePerf;
+      const sign = val > 0 ? '+' : '';
+      const isSelected = sectorSelectedGroup === g.key;
+      const safeKey = g.key.replace(/'/g, "\\'");
+
+      // Taiwan Red-Up / Green-Down thermal surface tint
+      let heatBg = 'from-slate-900/90 to-slate-950 border-slate-800';
+      if (val >= 10) heatBg = 'from-rose-950/65 via-slate-900/90 to-slate-950 border-rose-500/45';
+      else if (val >= 3) heatBg = 'from-rose-950/35 via-slate-900/90 to-slate-950 border-rose-500/30';
+      else if (val <= -8) heatBg = 'from-emerald-950/65 via-slate-900/90 to-slate-950 border-emerald-500/45';
+      else if (val <= -2) heatBg = 'from-emerald-950/35 via-slate-900/90 to-slate-950 border-emerald-500/30';
+
+      const valCls = val > 0 ? 'text-rose-400' : (val < 0 ? 'text-emerald-400' : 'text-slate-300');
+      const fvVal = g.medianFairUpside;
+      const fvCls = fvVal === null ? 'text-slate-500' : (fvVal >= 0 ? 'text-emerald-400' : 'text-rose-400');
+      const w1Sign = g.perf.w1 >= 0 ? '+' : '';
+      const m1Sign = g.perf.m1 >= 0 ? '+' : '';
+
+      const leaderChips = g.leaders.map(l => {
+        const lp = l[sectorTimeframe] ?? 0;
+        const lCls = lp > 0 ? 'text-rose-300' : (lp < 0 ? 'text-emerald-300' : 'text-slate-400');
+        return `<span class="px-1.5 py-0.5 rounded bg-slate-950/80 border border-slate-800 text-[10px] font-mono truncate max-w-[49%]"><span class="text-slate-200 font-sans">${l.name}</span> <span class="${lCls}">${lp > 0 ? '+' : ''}${lp.toFixed(1)}%</span></span>`;
+      }).join('');
+
+      return `
+        <div
+          onclick="selectSectorGroup('${safeKey}', true)"
+          class="rounded-2xl p-3 bg-gradient-to-br ${heatBg} ${isSelected ? 'ring-2 ring-emerald-400 border-emerald-400' : 'hover:border-slate-500'} border transition cursor-pointer active:scale-[0.99] flex flex-col justify-between gap-2 shadow-md"
+        >
+          <!-- Header: Group Name + Quadrant Pill -->
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h3 class="text-xs sm:text-sm font-bold text-white truncate">${g.zh}</h3>
+                <span class="text-[10px] font-mono text-slate-400 shrink-0">${g.count}檔</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5 text-[10px] font-mono text-slate-400">
+                <span>1W <span class="${g.perf.w1 >= 0 ? 'text-rose-300' : 'text-emerald-300'}">${w1Sign}${g.perf.w1.toFixed(1)}%</span></span>
+                <span>・</span>
+                <span>1M <span class="${g.perf.m1 >= 0 ? 'text-rose-300' : 'text-emerald-300'}">${m1Sign}${g.perf.m1.toFixed(1)}%</span></span>
+              </div>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border shrink-0 ${qm.badgeCls}">${qm.short}</span>
+          </div>
+
+          <!-- Big Return + Capital Flow Share -->
+          <div class="flex items-baseline justify-between gap-2">
+            <div class="font-mono text-xl sm:text-2xl font-bold ${valCls} leading-none">
+              ${sign}${val.toFixed(2)}%
+            </div>
+            <div class="text-right text-[10px] font-mono text-slate-400 leading-tight">
+              <div>資金 <strong class="text-cyan-300">${g.turnoverShare.toFixed(1)}%</strong></div>
+              <div>折價 <strong class="${fvCls}">${fvVal !== null ? `${fvVal >= 0 ? '+' : ''}${fvVal.toFixed(0)}%` : '—'}</strong></div>
+            </div>
+          </div>
+
+          <!-- Advance / Decline Breadth Bar -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+              <span>上漲廣度 <strong class="text-rose-300">${g.advCount}紅</strong> / <strong class="text-emerald-300">${g.decCount}綠</strong></span>
+              <span>KD偏多 <strong class="text-slate-200">${g.kdBullPct.toFixed(0)}%</strong></span>
+            </div>
+            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden flex">
+              <div class="bg-rose-500/80 h-full" style="width:${g.breadthPct.toFixed(1)}%"></div>
+              <div class="bg-emerald-500/70 h-full flex-1"></div>
+            </div>
+          </div>
+
+          <!-- Leaders + Watchlist Tag -->
+          <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-800/70">
+            <div class="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">${leaderChips}</div>
+            ${g.watchlistCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-mono shrink-0" title="此族群含你的自選股">⭐${g.watchlistCount}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSectorStockCardHtml(st, modeTag = null, modeTagCls = '') {
+      const inWatchlist = stocks.some(s => s.code === st.code);
+      const tfVal = st[sectorTimeframe] ?? 0;
+      const tfCls = tfVal > 0 ? 'text-rose-400' : (tfVal < 0 ? 'text-emerald-400' : 'text-slate-400');
+      const fvUp = st.fairUpside;
+      const anaUp = st.analystUpside;
+      const lag = typeof st.lagVsGroup === 'number' ? st.lagVsGroup : null;
+      const lagText = lag !== null ? `較族群 ${lag >= 0 ? '+' : ''}${lag.toFixed(1)}%` : '';
+      const kdText = (st.k !== null && st.d !== null) ? `K${st.k.toFixed(0)}/D${st.d.toFixed(0)}` : 'KD —';
+      const kdCls = st.kdBull === true ? 'text-rose-300' : (st.kdBull === false ? 'text-emerald-300' : 'text-slate-400');
+
+      const borderCls = st.inWatchlist
+        ? 'border-amber-500/50 hover:border-amber-400'
+        : 'border-slate-800 hover:border-emerald-400/60';
+
+      return `
+        <div
+          onclick="openStockDetail('${st.code}', 'sector', true)"
+          class="rounded-2xl p-2.5 sm:p-3 bg-slate-900/85 hover:bg-slate-800/80 border ${borderCls} active:scale-[0.98] transition flex flex-col justify-between cursor-pointer relative overflow-hidden shadow-md gap-2"
+        >
+          <!-- Top: Code + Watchlist Btn + Name + Price -->
+          <div class="space-y-0.5 min-w-0">
+            <div class="flex items-center justify-between gap-1 min-w-0">
+              <div class="flex items-center gap-1 min-w-0">
+                <span class="font-mono font-bold text-xs sm:text-sm text-emerald-300 shrink-0">${st.code}</span>
+                ${st.inWatchlist ? '<span class="text-[10px]" title="我的自選股">⭐</span>' : ''}
+              </div>
+              <button
+                onclick="addStockFromSector('${st.code}', event)"
+                class="w-6 h-6 rounded-lg border transition flex items-center justify-center shrink-0 -mr-0.5 -mt-0.5 ${
+                  inWatchlist
+                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                    : 'bg-slate-800/90 hover:bg-cyan-500/20 border-slate-700 hover:border-cyan-400 text-slate-400 hover:text-cyan-300'
+                }"
+                title="${inWatchlist ? '已在自選股中' : '加入自選股查詢台'}"
+              >
+                <i class="fa-solid ${inWatchlist ? 'fa-check' : 'fa-plus'} text-[10px]"></i>
+              </button>
+            </div>
+            <div class="flex items-baseline justify-between gap-1.5 min-w-0">
+              <div class="font-bold text-xs sm:text-sm text-white truncate min-w-0">${st.name}</div>
+              <div class="font-mono text-[11px] sm:text-xs shrink-0 text-right whitespace-nowrap">
+                <span class="font-bold text-white">${st.price > 0 ? formatNumber(st.price) : '—'}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action / Reason Tag -->
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            ${modeTag ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border truncate max-w-full ${modeTagCls}">${modeTag}</span>` : `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-950 border border-slate-800 text-slate-300 truncate max-w-full">${st.groupShort}</span>`}
+          </div>
+
+          <!-- Return vs Group + KD -->
+          <div class="bg-slate-950/80 rounded-xl px-2 py-1.5 border border-slate-800/90 space-y-0.5 text-[10px] font-mono">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400 font-sans">${SECTOR_TF_LABELS[sectorTimeframe]}</span>
+              <span class="font-bold ${tfCls}">${tfVal > 0 ? '+' : ''}${tfVal.toFixed(1)}%</span>
+            </div>
+            <div class="flex items-center justify-between text-[9px]">
+              <span class="text-slate-500 truncate">${lagText}</span>
+              <span class="${kdCls} shrink-0">${kdText}</span>
+            </div>
+          </div>
+
+          <!-- Bottom Valuation & Quality -->
+          <div class="space-y-0.5 text-[11px] font-mono">
+            <div class="flex items-baseline justify-between">
+              <span class="text-[10px] text-emerald-300/90 font-sans">模型差價</span>
+              <span class="font-bold ${fvUp === null ? 'text-slate-500' : (fvUp >= 0 ? 'text-emerald-400' : 'text-rose-400')}">
+                ${fvUp !== null ? `${fvUp >= 0 ? '+' : ''}${fvUp.toFixed(1)}%` : '—'}
+              </span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-[10px] text-cyan-300/90 font-sans">分析師/品質</span>
+              <span class="text-[10px] font-semibold text-slate-300">
+                <span class="${anaUp === null ? 'text-slate-500' : (anaUp >= 0 ? 'text-cyan-400' : 'text-rose-400')}">${anaUp !== null ? `${anaUp >= 0 ? '+' : ''}${anaUp.toFixed(0)}%` : '—'}</span>
+                <span class="text-slate-600 mx-0.5">·</span>
+                <span class="${(st.qualityScore ?? 0) >= 4 ? 'text-amber-300' : 'text-slate-400'}">${st.qualityScore !== null ? `${st.qualityScore}/5` : '—'}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSectorDetailPanel(model) {
+      const panel = document.getElementById('sectorDetailPanel');
+      if (!panel) return;
+      if (!sectorSelectedGroup || !model.groupByKey.has(sectorSelectedGroup)) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+
+      const g = model.groupByKey.get(sectorSelectedGroup);
+      const qm = SECTOR_QUADRANT_META[g.quadrant];
+      const members = g.members.map(m => ({
+        ...m,
+        groupQuad: g.quadrant,
+        groupPerf: g.activePerf,
+        lagVsGroup: (m[sectorTimeframe] ?? 0) - g.activePerf,
+      }));
+
+      const catchupMembers = members
+        .filter(m => m.lagVsGroup < 0 && m.fairUpside !== null && m.fairUpside > 0 && (m.qualityScore === null || m.qualityScore >= 3))
+        .sort((a, b) => (b.fairUpside - a.fairUpside));
+      const leaderMembers = [...members].sort((a, b) => (b[sectorTimeframe] ?? -999) - (a[sectorTimeframe] ?? -999));
+      const overheatMembers = members
+        .filter(m => (m.fairUpside !== null && m.fairUpside < -5) || m.hasDeathCross || (m.k !== null && m.k >= 78))
+        .sort((a, b) => (a.fairUpside ?? 999) - (b.fairUpside ?? 999));
+
+      let activeList = members;
+      if (sectorDetailSubTab === 'catchup') activeList = catchupMembers;
+      else if (sectorDetailSubTab === 'leaders') activeList = leaderMembers;
+      else if (sectorDetailSubTab === 'overheat') activeList = overheatMembers;
+      else activeList = leaderMembers;
+
+      if (sectorWatchlistOnly) {
+        activeList = activeList.filter(m => m.inWatchlist);
+      }
+
+      const subTabBtn = (key, label, count, activeCls) => `
+        <button
+          onclick="setSectorDetailSubTab('${key}')"
+          class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 border ${
+            sectorDetailSubTab === key ? activeCls : 'bg-slate-950/70 text-slate-400 hover:text-slate-200 border-slate-800'
+          }"
+        >
+          <span>${label}</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-slate-900/90 text-[10px] font-mono">${count}</span>
+        </button>
+      `;
+
+      const cardsHtml = activeList.length === 0
+        ? `<div class="col-span-full py-6 text-center text-xs text-slate-400">此分頁條件下暫無符合個股，可切換「全部成分股」查看完整名單。</div>`
+        : activeList.map(m => {
+            let tag = `${SECTOR_TF_LABELS[sectorTimeframe]} ${m.lagVsGroup >= 0 ? '領先' : '落後'}族群`;
+            let tagCls = 'bg-slate-950 text-slate-300 border-slate-700';
+            if (sectorDetailSubTab === 'catchup') {
+              tag = `💎 補漲折價 +${m.fairUpside.toFixed(0)}%`;
+              tagCls = 'bg-emerald-500/20 text-emerald-200 border-emerald-500/45';
+            } else if (sectorDetailSubTab === 'overheat') {
+              tag = (m.fairUpside !== null && m.fairUpside < -5)
+                ? `⚠️ 溢價 ${m.fairUpside.toFixed(0)}%`
+                : (m.hasDeathCross ? '📉 KD死叉轉弱' : `🔥 K=${m.k.toFixed(0)} 過熱`);
+              tagCls = 'bg-amber-500/20 text-amber-200 border-amber-500/45';
+            } else if (m.lagVsGroup >= 5) {
+              tag = `🚀 領漲龍頭`;
+              tagCls = 'bg-rose-500/20 text-rose-200 border-rose-500/45';
+            }
+            return buildSectorStockCardHtml(m, tag, tagCls);
+          }).join('');
+
+      panel.classList.remove('hidden');
+      panel.innerHTML = `
+        <div class="flex items-start justify-between gap-2 flex-wrap">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm sm:text-base font-bold text-white">${g.zh}</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${qm.badgeCls}">${qm.label}</span>
+              <span class="text-[11px] font-mono text-slate-400">${g.count} 檔・資金佔比 <strong class="text-cyan-300">${g.turnoverShare.toFixed(1)}%</strong> (${g.turnoverBillion.toFixed(0)}億)</span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 flex items-center gap-3 flex-wrap">
+              <span>${SECTOR_TF_LABELS[sectorTimeframe]}均值 <strong class="${g.activePerf >= 0 ? 'text-rose-400' : 'text-emerald-400'}">${g.activePerf >= 0 ? '+' : ''}${g.activePerf.toFixed(2)}%</strong></span>
+              <span>上漲廣度 <strong class="text-rose-300">${g.advCount}紅</strong>/<strong class="text-emerald-300">${g.decCount}綠</strong></span>
+              <span>KD偏多 <strong class="text-slate-200">${g.kdBullPct.toFixed(0)}%</strong></span>
+              <span>中位模型空間 <strong class="${(g.medianFairUpside ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${g.medianFairUpside !== null ? `${g.medianFairUpside >= 0 ? '+' : ''}${g.medianFairUpside.toFixed(1)}%` : '—'}</strong></span>
+            </div>
+          </div>
+          <button
+            onclick="sectorSelectedGroup = null; renderSectorRadar();"
+            class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold transition shrink-0"
+          >
+            <i class="fa-solid fa-xmark mr-1"></i>收合
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          ${subTabBtn('catchup', '🎯 低估補漲 (選股)', catchupMembers.length, 'bg-emerald-500/20 text-emerald-200 border-emerald-400/60')}
+          ${subTabBtn('leaders', '🚀 領漲龍頭', leaderMembers.length, 'bg-rose-500/20 text-rose-200 border-rose-400/60')}
+          ${subTabBtn('overheat', '⚠️ 過熱／轉弱 (賣股)', overheatMembers.length, 'bg-amber-500/20 text-amber-200 border-amber-400/60')}
+          ${subTabBtn('all', '📋 全部成分股', members.length, 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60')}
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+          ${cardsHtml}
+        </div>
+      `;
+    }
+
+    function renderSectorRadar() {
+      const heatmapSec = document.getElementById('sectorHeatmapSection');
+      const scannerSec = document.getElementById('sectorScannerSection');
+      const heatmapGrid = document.getElementById('sectorHeatmapGrid');
+      const quadrantBar = document.getElementById('sectorQuadrantBar');
+      const rrgSvgEl = document.getElementById('sectorRrgSvgContainer');
+      const marketBadge = document.getElementById('sectorMarketBadge');
+      const hintEl = document.getElementById('sectorModeHint');
+      if (!heatmapGrid) return;
+
+      // Sync Granularity Toggle Buttons
+      const btnPeer = document.getElementById('btnSectorGranPeer');
+      const btnSec = document.getElementById('btnSectorGranSector');
+      if (btnPeer && btnSec) {
+        const activeG = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-emerald-500/25 text-emerald-200 border border-emerald-400/50';
+        const idleG = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+        btnPeer.className = sectorGranularity === 'peerGroup' ? activeG : idleG;
+        btnSec.className = sectorGranularity === 'sector' ? activeG : idleG;
+      }
+
+      // Sync Timeframe Pills
+      ['d1', 'w1', 'm1', 'q1', 'y1'].forEach(tf => {
+        const el = document.getElementById(`btnSectorTf${tf.toUpperCase()}`);
+        if (!el) return;
+        el.className = sectorTimeframe === tf
+          ? 'flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition bg-cyan-500/20 text-cyan-200 border border-cyan-500/40'
+          : 'flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+      });
+
+      // Sync 3 Primary Tabs
+      const tabCfg = {
+        heatmap:    { id: 'btnSectorTabHeatmap', active: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/45 font-bold' },
+        laggardBuy: { id: 'btnSectorTabBuy',     active: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45 font-bold' },
+        exitAlert:  { id: 'btnSectorTabSell',    active: 'bg-amber-500/20 text-amber-200 border-amber-500/45 font-bold' },
+      };
+      Object.entries(tabCfg).forEach(([k, cfg]) => {
+        const el = document.getElementById(cfg.id);
+        if (!el) return;
+        el.className = `px-2 py-2 rounded-lg text-[11px] sm:text-xs transition flex items-center justify-center gap-1.5 border ${
+          sectorTab === k ? cfg.active : 'text-slate-400 hover:text-slate-200 border-transparent font-semibold'
+        }`;
+      });
+
+      // Sync Watchlist-Only Button
+      const btnWl = document.getElementById('btnSectorWatchlistOnly');
+      const txtWl = document.getElementById('btnSectorWatchlistOnlyText');
+      if (btnWl && txtWl) {
+        btnWl.className = sectorWatchlistOnly
+          ? 'px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/60 transition flex items-center gap-1 shrink-0 text-[11px] font-bold'
+          : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold';
+        txtWl.textContent = sectorWatchlistOnly ? '含自選：僅看自選' : '含自選：全部';
+      }
+
+      const sortEl = document.getElementById('sectorSortSelect');
+      if (sortEl) sortEl.classList.toggle('hidden', sectorTab !== 'heatmap');
+
+      const model = computeSectorRotationModel(sectorGranularity);
+      if (!model || model.groups.length === 0) {
+        heatmapGrid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400 text-xs">正在載入 350+ 檔台股族群與資金流向資料...</div>`;
+        return;
+      }
+
+      // Counts & Market Badge
+      const cGroups = document.getElementById('sectorCountGroups');
+      const cBuy = document.getElementById('sectorCountBuy');
+      const cSell = document.getElementById('sectorCountSell');
+      if (cGroups) cGroups.textContent = model.groups.length;
+      if (cBuy) cBuy.textContent = model.laggardBuyList.length;
+      if (cSell) cSell.textContent = model.exitAlertList.length;
+
+      if (marketBadge) {
+        const w1Sign = model.medW1 >= 0 ? '+' : '';
+        const m1Sign = model.medM1 >= 0 ? '+' : '';
+        marketBadge.textContent = `族群中位 1W ${w1Sign}${model.medW1.toFixed(1)}% / 1M ${m1Sign}${model.medM1.toFixed(1)}%・總值 ${model.totalTurnoverBillion.toFixed(0)}億`;
+      }
+
+      if (heatmapSec) heatmapSec.classList.toggle('hidden', sectorTab !== 'heatmap');
+      if (scannerSec) scannerSec.classList.toggle('hidden', sectorTab === 'heatmap');
+
+      if (sectorTab === 'heatmap') {
+        if (hintEl) {
+          hintEl.textContent = `【${sectorGranularity === 'peerGroup' ? '細分族群' : '大產業'}・${SECTOR_TF_LABELS[sectorTimeframe]}】X軸「近1月相對強弱」× Y軸「近1週相對動能」・點任一族群卡或泡泡看補漲與減碼名單。`;
+        }
+
+        // 4-Quadrant KPI Filter Cards
+        if (quadrantBar) {
+          quadrantBar.innerHTML = ['leading', 'improving', 'weakening', 'lagging'].map(qKey => {
+            const qm = SECTOR_QUADRANT_META[qKey];
+            const qGroups = model.groups.filter(g => g.quadrant === qKey);
+            const qShare = qGroups.reduce((s, g) => s + g.turnoverShare, 0);
+            const isActive = sectorQuadrantFilter === qKey;
+            return `
+              <button
+                onclick="setSectorQuadrantFilter('${qKey}')"
+                class="rounded-xl p-2.5 border text-left transition active:scale-[0.98] ${
+                  isActive ? qm.cardActive : 'bg-slate-900/80 hover:bg-slate-800/80 border-slate-800 text-slate-300'
+                }"
+              >
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold">${qm.label}</span>
+                  <span class="font-mono text-xs font-bold">${qGroups.length} 族群</span>
+                </div>
+                <div class="mt-0.5 flex items-center justify-between text-[10px] text-slate-400 gap-1">
+                  <span class="truncate">${qm.desc}</span>
+                  <span class="font-mono text-cyan-300 shrink-0">${qShare.toFixed(0)}%資</span>
+                </div>
+              </button>
+            `;
+          }).join('');
+        }
+
+        // Filter Groups
+        let filteredGroups = [...model.groups];
+        if (sectorQuadrantFilter !== 'all') {
+          filteredGroups = filteredGroups.filter(g => g.quadrant === sectorQuadrantFilter);
+        }
+        if (sectorWatchlistOnly) {
+          filteredGroups = filteredGroups.filter(g => g.watchlistCount > 0);
+        }
+        if (sectorSearchQuery) {
+          filteredGroups = filteredGroups.filter(g =>
+            g.zh.toLowerCase().includes(sectorSearchQuery) ||
+            g.key.toLowerCase().includes(sectorSearchQuery) ||
+            g.members.some(m => m.code.toLowerCase().includes(sectorSearchQuery) || m.name.toLowerCase().includes(sectorSearchQuery))
+          );
+        }
+
+        // Sort Groups
+        filteredGroups.sort((a, b) => {
+          if (sectorSortBy === 'perfAsc') return a.activePerf - b.activePerf;
+          if (sectorSortBy === 'turnoverDesc') return b.turnoverShare - a.turnoverShare;
+          if (sectorSortBy === 'breadthDesc') return b.breadthPct - a.breadthPct;
+          if (sectorSortBy === 'fairUpsideDesc') return (b.medianFairUpside ?? -999) - (a.medianFairUpside ?? -999);
+          return b.activePerf - a.activePerf;
+        });
+
+        // Render Interactive SVG RRG Chart
+        if (rrgSvgEl) {
+          rrgSvgEl.innerHTML = buildSectorRrgSvgHtml(filteredGroups);
+        }
+
+        // Render Selected Group Deep-Dive
+        renderSectorDetailPanel(model);
+
+        // Render Heatmap Cards
+        if (filteredGroups.length === 0) {
+          heatmapGrid.innerHTML = `<div class="col-span-full py-10 px-4 text-center text-slate-400 text-xs glass-panel rounded-2xl">目前篩選條件下無符合族群，請清除搜尋或切換象限。</div>`;
+        } else {
+          heatmapGrid.innerHTML = filteredGroups.map(g => buildSectorHeatmapCardHtml(g)).join('');
+        }
+        return;
+      }
+
+      // TAB 2 (laggardBuy) or TAB 3 (exitAlert)
+      const isBuyTab = sectorTab === 'laggardBuy';
+      const bannerEl = document.getElementById('sectorScannerBanner');
+      const gridEl = document.getElementById('sectorScannerGrid');
+      const infoEl = document.getElementById('sectorScannerPaginationInfo');
+      const btnsEl = document.getElementById('sectorScannerPaginationButtons');
+      if (!gridEl) return;
+
+      if (hintEl) {
+        hintEl.textContent = isBuyTab
+          ? `【強勢補漲選股】所屬族群位於「🔥 領漲主流」或「🚀 轉強起漲」＋ 個股${SECTOR_TF_LABELS[sectorTimeframe]}漲幅落後族群均值 ＋ 模型折價 ≥ 8% ＋ 品質 ≥ 3/5。`
+          : `【轉弱／過熱減碼警戒】所屬族群資金轉弱/失血且模型溢價或 KD 偏空，或個股嚴重溢價(≤-18%)且高檔過熱・⭐ 你的自選股自動置頂。`;
+      }
+
+      if (bannerEl) {
+        if (isBuyTab) {
+          bannerEl.className = 'rounded-2xl p-3 sm:p-3.5 border text-xs bg-cyan-950/35 border-cyan-500/40 text-cyan-100';
+          bannerEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div><strong>💎 順勢找補漲（選股邏輯）</strong>：先順著資金流向鎖定「領漲／剛轉強」族群，再挑出同族群裡還沒漲完、且 6 模型仍低估的優質個股，避免盲目追高龍頭。</div>
+              <span class="font-mono text-[11px] text-cyan-300 shrink-0">共 ${model.laggardBuyList.length} 檔</span>
+            </div>
+          `;
+        } else {
+          const wlAlertCount = model.exitAlertList.filter(x => x.inWatchlist).length;
+          bannerEl.className = 'rounded-2xl p-3 sm:p-3.5 border text-xs bg-amber-950/35 border-amber-500/40 text-amber-100';
+          bannerEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div><strong>🚨 資金撤出／高估過熱（賣股提醒）</strong>：偵測資金輪出族群的弱勢股，以及估值嚴重溢價＋高檔鈍化個股，協助檢視分批獲利或汰弱換強。</div>
+              <span class="font-mono text-[11px] text-amber-300 shrink-0">含自選警戒 ${wlAlertCount} 檔 / 共 ${model.exitAlertList.length} 檔</span>
+            </div>
+          `;
+        }
+      }
+
+      let list = isBuyTab ? [...model.laggardBuyList] : [...model.exitAlertList];
+      if (sectorWatchlistOnly) {
+        list = list.filter(x => x.inWatchlist);
+      }
+      if (sectorSearchQuery) {
+        list = list.filter(x =>
+          x.code.toLowerCase().includes(sectorSearchQuery) ||
+          x.name.toLowerCase().includes(sectorSearchQuery) ||
+          x.groupZh.toLowerCase().includes(sectorSearchQuery)
+        );
+      }
+
+      const totalCount = list.length;
+      const totalPages = Math.max(1, Math.ceil(totalCount / SECTOR_SCANNER_PAGE_SIZE));
+      if (sectorScannerPage > totalPages) sectorScannerPage = totalPages;
+      if (sectorScannerPage < 1) sectorScannerPage = 1;
+
+      const startIdx = (sectorScannerPage - 1) * SECTOR_SCANNER_PAGE_SIZE;
+      const endIdx = Math.min(startIdx + SECTOR_SCANNER_PAGE_SIZE, totalCount);
+      const pageItems = list.slice(startIdx, endIdx);
+
+      if (pageItems.length === 0) {
+        gridEl.innerHTML = `<div class="col-span-full py-10 px-4 text-center text-slate-400 text-xs glass-panel rounded-2xl">${
+          sectorWatchlistOnly
+            ? '目前你的自選股中無符合此條件的標的，可點擊「含自選：僅看自選」切回全市場檢視。'
+            : '目前無符合篩選條件的標的，可嘗試切換時間週期或清除搜尋。'
+        }</div>`;
+      } else {
+        gridEl.innerHTML = pageItems.map(st => {
+          if (isBuyTab) {
+            return buildSectorStockCardHtml(st, `${st.groupShort}・${st.signalTag.replace(/^[^\s]+\s/, '')}`, 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45');
+          }
+          const alertCls = st.alertSeverity >= 3
+            ? 'bg-rose-500/20 text-rose-200 border-rose-500/50'
+            : 'bg-amber-500/20 text-amber-200 border-amber-500/45';
+          return buildSectorStockCardHtml(st, `⚠️ ${st.alertReason}`, alertCls);
+        }).join('');
+      }
+
+      if (infoEl) {
+        infoEl.textContent = totalCount === 0
+          ? '無符合項目'
+          : `第 ${sectorScannerPage} / ${totalPages} 頁（第 ${startIdx + 1} - ${endIdx} 檔，共 ${totalCount} 檔）`;
+      }
+      if (btnsEl) {
+        btnsEl.innerHTML = renderPaginationButtonsHtml(sectorScannerPage, totalPages, 'changeSectorScannerPage');
+      }
+    }
+
+    /*************************************************************************
      * 8. LAYOUT SWITCHING, MODALS & EXPORT
      *************************************************************************/
     function switchLayout(mode) {
       const normalized = mode === 'split' ? 'watchlist' : mode;
-      const safeMode = ['home', 'watchlist', 'leaderboard', 'kd', 'detail'].includes(normalized) ? normalized : 'home';
+      const safeMode = ['home', 'watchlist', 'leaderboard', 'kd', 'sector', 'detail'].includes(normalized) ? normalized : 'home';
       currentLayout = safeMode;
 
       const homeEl = document.getElementById('homeViewContainer');
       const watchlistEl = document.getElementById('watchlistViewContainer');
       const leaderboardEl = document.getElementById('leaderboardViewContainer');
       const kdEl = document.getElementById('kdViewContainer');
+      const sectorEl = document.getElementById('sectorViewContainer');
       const detailEl = document.getElementById('detailViewContainer');
       const navHomeBtn = document.getElementById('navHomeBtn');
       const siteFooter = document.getElementById('siteFooter');
@@ -8170,6 +9371,7 @@ const STOCK_PERF_PRESETS = {
       if (watchlistEl) watchlistEl.classList.toggle('hidden', safeMode !== 'watchlist');
       if (leaderboardEl) leaderboardEl.classList.toggle('hidden', safeMode !== 'leaderboard');
       if (kdEl) kdEl.classList.toggle('hidden', safeMode !== 'kd');
+      if (sectorEl) sectorEl.classList.toggle('hidden', safeMode !== 'sector');
       if (detailEl) detailEl.classList.toggle('hidden', safeMode !== 'detail');
       if (navHomeBtn) navHomeBtn.classList.toggle('hidden', safeMode === 'home');
       if (siteFooter) siteFooter.classList.toggle('hidden', safeMode === 'home');
@@ -8179,6 +9381,7 @@ const STOCK_PERF_PRESETS = {
         const homeCountEl = document.getElementById('homeWatchlistCount');
         if (homeCountEl) homeCountEl.textContent = stocks.length;
         updateHomeKdSummary();
+        updateHomeSectorSummary();
       } else if (safeMode === 'watchlist') {
         renderWatchlistGrid();
       } else if (safeMode === 'leaderboard') {
@@ -8187,6 +9390,9 @@ const STOCK_PERF_PRESETS = {
       } else if (safeMode === 'kd') {
         syncKdZoneOptions();
         renderKdRadar();
+        if (Object.keys(technicalsStockMap || {}).length === 0) syncTechnicals();
+      } else if (safeMode === 'sector') {
+        renderSectorRadar();
         if (Object.keys(technicalsStockMap || {}).length === 0) syncTechnicals();
       } else if (safeMode === 'detail') {
         renderRightDetailPanel();
