@@ -213,7 +213,7 @@
           <div class="min-w-0">
             <h3 class="text-sm sm:text-base font-bold text-white group-hover:text-amber-200 transition truncate">估值潛力 Top 100</h3>
             <div class="mt-0.5 flex items-center justify-between text-[11px] font-mono text-amber-300">
-              <span>唯讀・10 頁</span>
+              <span>每日模型・即時價</span>
               <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition"></i>
             </div>
           </div>
@@ -425,7 +425,7 @@
             <span>首頁</span>
           </button>
           <h2 id="lbMainTitle" class="text-base sm:text-lg font-bold text-white truncate">🏆 估值潛力 Top 100</h2>
-          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono shrink-0">唯讀</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-mono shrink-0">每日自動更新</span>
         </div>
         <span id="lbScopeBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-semibold">
           臺灣 50 核心
@@ -7789,7 +7789,7 @@ const STOCK_PERF_PRESETS = {
       if (paginationInfo) {
         paginationInfo.textContent = totalCount === 0
           ? '無符合項目'
-          : `第 ${lbPage} / ${totalPages} 頁（第 ${startIndex + 1} - ${endIndex} 名，共 ${totalCount} 檔・唯讀）`;
+          : `第 ${lbPage} / ${totalPages} 頁（第 ${startIndex + 1} - ${endIndex} 名，共 ${totalCount} 檔・每日模型）`;
       }
       if (paginationButtons) {
         paginationButtons.innerHTML = renderPaginationButtonsHtml(lbPage, totalPages, 'changeLeaderboardPage');
