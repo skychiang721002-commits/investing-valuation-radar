@@ -1,7 +1,7 @@
 {
   "version": "2.10.0",
-  "updatedAt": "2026-12-03 15:52:36",
-  "timestamp": 1796284356,
+  "updatedAt": "2026-12-03 18:42:15",
+  "timestamp": 1796294535,
   "total": 127,
   "marketSessions": {
     "TWSE": {
@@ -17,22 +17,22 @@
       "isLive": false
     },
     "NASDAQ": {
-      "status": "CLOSED",
-      "desc": "美股已收盤",
-      "hours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isLive": false
+      "status": "PRE",
+      "desc": "美股盤前交易",
+      "hours": "美東 04:00~09:30",
+      "isLive": true
     },
     "NYSE": {
-      "status": "CLOSED",
-      "desc": "美股已收盤",
-      "hours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isLive": false
+      "status": "PRE",
+      "desc": "美股盤前交易",
+      "hours": "美東 04:00~09:30",
+      "isLive": true
     },
     "HKEX": {
-      "status": "OPEN",
-      "desc": "港股盤中交易",
-      "hours": "09:30~16:00",
-      "isLive": true
+      "status": "CLOSED",
+      "desc": "港股已收盤",
+      "hours": "16:00 收盤",
+      "isLive": false
     },
     "TSE": {
       "status": "CLOSED",
@@ -3563,15 +3563,15 @@
       "high": 153.43,
       "low": 149.22,
       "volume": 201561150,
-      "time": "15:52:51",
+      "time": "18:42:28",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "AAPL": {
       "code": "AAPL",
@@ -3584,15 +3584,15 @@
       "high": 352.31,
       "low": 349.46,
       "volume": 30771773,
-      "time": "15:52:51",
+      "time": "18:42:28",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "TSLA": {
       "code": "TSLA",
@@ -3605,15 +3605,15 @@
       "high": 427.86,
       "low": 415.48,
       "volume": 25481585,
-      "time": "15:52:51",
+      "time": "18:42:28",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "MSFT": {
       "code": "MSFT",
@@ -3626,15 +3626,15 @@
       "high": 478.22,
       "low": 468.06,
       "volume": 22371059,
-      "time": "15:52:51",
+      "time": "18:42:28",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "AMD": {
       "code": "AMD",
@@ -3647,15 +3647,15 @@
       "high": 469.64,
       "low": 452.08,
       "volume": 22787385,
-      "time": "15:52:52",
+      "time": "18:42:28",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "AVGO": {
       "code": "AVGO",
@@ -3668,15 +3668,15 @@
       "high": 343.88,
       "low": 334.93,
       "volume": 17018608,
-      "time": "15:52:52",
+      "time": "18:42:28",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "TSM": {
       "code": "TSM",
@@ -3689,36 +3689,36 @@
       "high": 375.7,
       "low": 365.51,
       "volume": 8727208,
-      "time": "15:52:52",
+      "time": "18:42:28",
       "market": "NYSE",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "0700": {
       "code": "0700",
       "name": "騰訊控股",
-      "price": 341.4,
+      "price": 341.8,
       "prevClose": 345.0,
-      "change": -3.6,
-      "changePct": -1.04,
-      "open": 341.4,
+      "change": -3.2,
+      "changePct": -0.93,
+      "open": 341.8,
       "high": 347.8,
       "low": 339.6,
-      "volume": 11047614,
-      "time": "15:52:52",
+      "volume": 13526778,
+      "time": "18:42:28",
       "market": "HKEX",
       "currency": "HK$",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "OPEN",
-      "sessionDesc": "港股盤中交易",
-      "sessionHours": "09:30~16:00",
-      "isSessionLive": true
+      "sessionStatus": "CLOSED",
+      "sessionDesc": "港股已收盤",
+      "sessionHours": "16:00 收盤",
+      "isSessionLive": false
     },
     "7203": {
       "code": "7203",
@@ -3731,7 +3731,7 @@
       "high": 3448.0,
       "low": 3409.0,
       "volume": 22728100,
-      "time": "15:52:52",
+      "time": "18:42:28",
       "market": "TSE",
       "currency": "¥",
       "marketCap": "—",
