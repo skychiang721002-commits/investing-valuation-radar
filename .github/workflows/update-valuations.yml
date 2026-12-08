@@ -48,15 +48,19 @@ jobs:
         run: |
           python3 scripts/update_technicals.py || echo "Warning: technicals partial update"
 
+      - name: Compute Passive ETF 1Y/5Y/10Y backtest leaderboard
+        run: |
+          python3 scripts/update_etf_leaderboard.py || echo "Warning: etf_leaderboard partial update"
+
       - name: Commit and push if updated
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/fundamentals.json data/analyst_ratings.json data/custom_watchlist.json data/technicals.json
+          git add data/fundamentals.json data/analyst_ratings.json data/custom_watchlist.json data/technicals.json data/etf_leaderboard.json
           if git diff --staged --quiet; then
             echo "No changes in fundamentals/analyst_ratings, skipping commit."
           else
-            git commit -m "chore(data): 每日自動更新台股六模型估值、外資目標價明細與區間報酬 [skip ci]"
+            git commit -m "chore(data): 每日自動更新台股六模型估值、外資目標價明細、KD與被動ETF回測榜 [skip ci]"
             git pull --rebase origin main
             git push origin main
           fi

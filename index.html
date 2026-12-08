@@ -174,10 +174,10 @@
           <i class="fa-solid fa-grid-2 text-cyan-400"></i>
           <span>功能主選單</span>
         </h2>
-        <span class="text-[11px] text-slate-500 font-mono">4 / 10 模組</span>
+        <span class="text-[11px] text-slate-500 font-mono">5 / 10 模組</span>
       </div>
 
-      <!-- 10-Slot Grid (2x5 Mobile / 5x2 Desktop): 4 active tiles drawn, 6 slots reserved as clean empty space -->
+      <!-- 10-Slot Grid (2x5 Mobile / 5x2 Desktop): 5 active tiles drawn, 5 slots reserved as clean empty space -->
       <div id="homeTilesGrid" class="flex-1 min-h-0 grid grid-cols-2 grid-rows-5 md:grid-cols-5 md:grid-rows-2 gap-2.5 sm:gap-4">
         <!-- Tile 1: 自選股查詢台 -->
         <button
@@ -259,8 +259,27 @@
           </div>
         </button>
 
-        <!-- Slots 5 ~ 10: Reserved open space (intentionally invisible) -->
-        <div aria-hidden="true"></div>
+        <!-- Tile 5: 被動 ETF 回測排行榜 -->
+        <button
+          onclick="switchLayout('etf')"
+          class="w-full h-full rounded-2xl p-3 sm:p-4 bg-gradient-to-br from-sky-950/60 via-slate-900/90 to-slate-950 border-2 border-sky-500/45 hover:border-sky-400 active:scale-[0.98] transition flex flex-col justify-between text-left shadow-lg shadow-sky-950/30 group relative overflow-hidden"
+        >
+          <div class="flex items-center justify-between w-full">
+            <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-300 text-sm sm:text-xl group-hover:scale-110 transition">
+              <i class="fa-solid fa-layer-group"></i>
+            </div>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">05</span>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-white group-hover:text-sky-200 transition truncate">被動 ETF 回測榜</h3>
+            <div class="mt-0.5 flex items-center justify-between text-[11px] font-mono text-sky-300 gap-1">
+              <span id="homeEtfSummary" class="truncate">1/5/10年回測載入中</span>
+              <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-1 transition shrink-0"></i>
+            </div>
+          </div>
+        </button>
+
+        <!-- Slots 6 ~ 10: Reserved open space (intentionally invisible) -->
         <div aria-hidden="true"></div>
         <div aria-hidden="true"></div>
         <div aria-hidden="true"></div>
@@ -785,6 +804,100 @@
           <div id="sectorScannerPaginationButtons" class="flex items-center gap-1 flex-wrap justify-center"></div>
         </div>
       </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2.7: PASSIVE ETF BACKTEST LEADERBOARD (Module 05)              -->
+    <!-- =================================================================== -->
+    <section id="etfViewContainer" class="hidden space-y-3.5">
+      <!-- Top Bar: Back + Title + Market Switcher + Updated Badge -->
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 min-w-0 flex-wrap">
+          <button onclick="switchLayout('home')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-arrow-left text-sky-400"></i>
+            <span>首頁</span>
+          </button>
+          <h2 class="text-base sm:text-lg font-bold text-white truncate flex items-center gap-1.5">
+            <i class="fa-solid fa-layer-group text-sky-400 text-sm"></i>
+            <span>被動 ETF 回測排行榜</span>
+          </h2>
+          <!-- Market Toggle -->
+          <div class="inline-flex rounded-xl bg-slate-950 p-0.5 border border-sky-500/40 shrink-0" role="group" aria-label="篩選市場">
+            <button id="btnEtfMktAll" onclick="setEtfMarket('ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-sky-500/25 text-sky-200 border border-sky-400/50">全部</button>
+            <button id="btnEtfMktTW" onclick="setEtfMarket('TW')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">🇹🇼 台股</button>
+            <button id="btnEtfMktUS" onclick="setEtfMarket('US')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">🇺🇸 美股</button>
+          </div>
+        </div>
+        <span id="etfUpdatedBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-mono">
+          回測資料載入中...
+        </span>
+      </div>
+
+      <!-- Champion Highlight Strip (10Y / 5Y / 1Y / Sharpe) -->
+      <div id="etfChampionsBar" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+
+      <!-- Filter, Search, Sort & Quick PK Presets Panel -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 space-y-2.5">
+        <!-- Category Chips -->
+        <div id="etfCategoryChips" class="flex items-center gap-1.5 flex-wrap"></div>
+
+        <!-- Search + Sort + Period Filter -->
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2 text-xs">
+          <div class="relative flex-1 min-w-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <input
+              id="etfSearchInput"
+              type="text"
+              placeholder="搜尋代碼、名稱、追蹤指數或選股策略（如 0050、高股息、低波、等權重、S&P）..."
+              oninput="etfSearchQuery = this.value.trim().toLowerCase(); renderEtfLeaderboard();"
+              class="w-full bg-slate-950/90 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 text-xs"
+            />
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <select
+              id="etfSortSelect"
+              onchange="etfSortBy = this.value; renderEtfLeaderboard();"
+              class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-sky-400"
+              title="排行排序依據"
+            >
+              <option value="cagr10y" selected>排行：10 年年化報酬 (高→低)</option>
+              <option value="cagr5y">排行：5 年年化報酬 (高→低)</option>
+              <option value="cagr1y">排行：1 年年化報酬 (高→低)</option>
+              <option value="sharpe">排行：夏普值效率 (高→低)</option>
+              <option value="mdd5y">排行：5 年抗跌回撤 (淺→深)</option>
+              <option value="divYield12m">排行：近 12M 現金殖利率</option>
+              <option value="expenseRatio">排行：內扣總費用率 (低→高)</option>
+            </select>
+            <button
+              id="btnEtfRequire10y"
+              onclick="toggleEtfRequire10y()"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold"
+              title="只顯示具備完整 10 年歷史回測的 ETF"
+            >
+              <i class="fa-solid fa-clock-rotate-left text-sky-400"></i>
+              <span id="btnEtfRequire10yText">歷史：全部年限</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick PK Presets + Methodology Note -->
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 pt-1.5 border-t border-slate-800/70 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-slate-400 font-semibold shrink-0">⚖️ 一鍵疊圖 PK：</span>
+            <button onclick="applyEtfPkPreset(['0050','0056','00878'])" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/60 text-sky-300 text-[10px] font-mono transition">0050 vs 0056 vs 00878</button>
+            <button onclick="applyEtfPkPreset(['0050','VOO','QQQ'])" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/60 text-sky-300 text-[10px] font-mono transition">0050 vs VOO vs QQQ</button>
+            <button onclick="applyEtfPkPreset(['00713','00878','00919'])" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/60 text-sky-300 text-[10px] font-mono transition">00713 vs 00878 vs 00919</button>
+            <button onclick="applyEtfPkPreset(['0052','SMH','00662'])" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/60 text-sky-300 text-[10px] font-mono transition">0052 vs SMH vs 00662</button>
+          </div>
+          <span class="font-mono text-[10px] text-slate-500">還原權息總報酬年化 (CAGR)・已修正台股 ETF 分割</span>
+        </div>
+      </div>
+
+      <!-- Multi-ETF Overlay PK Comparison Panel (Shown when >= 2 ETFs selected) -->
+      <div id="etfComparePanel" class="hidden glass-panel rounded-2xl p-3.5 sm:p-4 border-2 border-sky-500/50 space-y-3"></div>
+
+      <!-- Main Passive ETF Leaderboard List -->
+      <div id="etfLeaderboardList" class="space-y-3"></div>
     </section>
 
     <!-- =================================================================== -->
@@ -4411,6 +4524,7 @@ const STOCK_PERF_PRESETS = {
       loadTwStockDirectory();
       syncFundamentals();
       syncTechnicals();
+      syncEtfLeaderboard();
       syncAnalystRatings();
       syncLiveQuotes(false);
       startAutoPoll();
@@ -4723,6 +4837,53 @@ const STOCK_PERF_PRESETS = {
         console.warn('syncTechnicals warning:', err);
         const el = document.getElementById('homeKdSummary');
         if (el) el.textContent = 'KD(9,3,3) 暫無資料';
+        return false;
+      }
+    }
+
+    /*************************************************************************
+     * 2.056 PASSIVE ETF BACKTEST LEADERBOARD SYNC (data/etf_leaderboard.json)
+     *************************************************************************/
+    let etfLeaderboardMeta = null;
+    let etfLeaderboardItems = [];
+
+    function updateHomeEtfSummary() {
+      const el = document.getElementById('homeEtfSummary');
+      if (!el) return;
+      const sum = etfLeaderboardMeta && etfLeaderboardMeta.summary;
+      if (!sum) return;
+      const champ = sum.top10yTw || sum.top10y;
+      if (champ) {
+        const sign = champ.value >= 0 ? '+' : '';
+        el.innerHTML = `10年王 <strong>${champ.code}</strong> ${sign}${champ.value.toFixed(1)}%`;
+      } else if (etfLeaderboardItems.length > 0) {
+        el.textContent = `已收錄 ${etfLeaderboardItems.length} 檔被動 ETF`;
+      }
+    }
+
+    async function syncEtfLeaderboard() {
+      try {
+        const resp = await fetch(`./data/etf_leaderboard.json?_t=${Date.now()}`, { cache: 'no-cache' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        etfLeaderboardItems = Array.isArray(data && data.etfs) ? data.etfs : [];
+        etfLeaderboardMeta = {
+          version: data.version,
+          updatedAt: data.updatedAt,
+          latestDate: data.latestDate,
+          total: data.total || etfLeaderboardItems.length,
+          methodology: data.methodology || '',
+          summary: data.summary || {}
+        };
+        updateHomeEtfSummary();
+        if (typeof currentLayout !== 'undefined' && currentLayout === 'etf' && typeof renderEtfLeaderboard === 'function') {
+          renderEtfLeaderboard();
+        }
+        return true;
+      } catch (err) {
+        console.warn('syncEtfLeaderboard warning:', err);
+        const el = document.getElementById('homeEtfSummary');
+        if (el) el.textContent = 'ETF 回測暫無資料';
         return false;
       }
     }
@@ -9351,11 +9512,736 @@ const STOCK_PERF_PRESETS = {
     }
 
     /*************************************************************************
+     * 7.4 PASSIVE ETF BACKTEST LEADERBOARD, PK & DCA SIMULATOR (Module 05)
+     *************************************************************************/
+    const ETF_CATEGORY_META = {
+      all:       { label: '🌐 全部系列', short: '全部', badgeCls: 'bg-slate-800 text-slate-200 border-slate-700' },
+      marketCap: { label: '🏛️ 台股市值', short: '台股市值', badgeCls: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/40' },
+      dividend:  { label: '💰 台股高股息', short: '高股息', badgeCls: 'bg-amber-500/15 text-amber-200 border-amber-500/40' },
+      tech:      { label: '💻 科技／主題', short: '科技主題', badgeCls: 'bg-violet-500/15 text-violet-200 border-violet-500/40' },
+      overseas:  { label: '🌍 台股海外', short: '台股海外', badgeCls: 'bg-emerald-500/15 text-emerald-200 border-emerald-500/40' },
+      usCore:    { label: '🇺🇸 美股經典', short: '美股經典', badgeCls: 'bg-sky-500/15 text-sky-200 border-sky-500/40' },
+      bond:      { label: '🛡️ 債券防禦', short: '債券防禦', badgeCls: 'bg-indigo-500/15 text-indigo-200 border-indigo-500/40' },
+    };
+
+    const ETF_PK_COLORS = ['#38bdf8', '#fb7185', '#fbbf24'];
+
+    let etfMarketFilter = 'ALL'; // 'ALL' | 'TW' | 'US'
+    let etfCategoryFilter = 'all';
+    let etfSortBy = 'cagr10y'; // 'cagr10y' | 'cagr5y' | 'cagr1y' | 'sharpe' | 'mdd5y' | 'divYield12m' | 'expenseRatio'
+    let etfSearchQuery = '';
+    let etfRequire10y = false;
+    let etfExpandedCode = null;
+    let etfDetailWindow = '10y'; // '1y' | '5y' | '10y'
+    let etfDcaMonthly = 10000;
+    let etfPkCodes = []; // up to 3 codes
+    let etfPkWindow = '5y'; // '1y' | '5y' | '10y'
+
+    function setEtfMarket(mkt) {
+      etfMarketFilter = ['ALL', 'TW', 'US'].includes(mkt) ? mkt : 'ALL';
+      renderEtfLeaderboard();
+    }
+
+    function setEtfCategory(cat) {
+      etfCategoryFilter = cat || 'all';
+      renderEtfLeaderboard();
+    }
+
+    function setEtfSort(sortKey) {
+      etfSortBy = sortKey;
+      const sel = document.getElementById('etfSortSelect');
+      if (sel) sel.value = sortKey;
+      renderEtfLeaderboard();
+    }
+
+    function toggleEtfRequire10y() {
+      etfRequire10y = !etfRequire10y;
+      renderEtfLeaderboard();
+    }
+
+    function toggleEtfExpand(code) {
+      etfExpandedCode = (etfExpandedCode === code) ? null : code;
+      renderEtfLeaderboard();
+    }
+
+    function setEtfDetailWindow(win) {
+      etfDetailWindow = win;
+      renderEtfLeaderboard();
+    }
+
+    function setEtfDcaMonthly(val) {
+      const n = parseInt(val, 10);
+      if (Number.isFinite(n) && n >= 1000) {
+        etfDcaMonthly = Math.min(n, 5000000);
+        renderEtfLeaderboard();
+      }
+    }
+
+    function toggleEtfPk(code, evt) {
+      if (evt) evt.stopPropagation();
+      const idx = etfPkCodes.indexOf(code);
+      if (idx >= 0) {
+        etfPkCodes.splice(idx, 1);
+      } else {
+        if (etfPkCodes.length >= 3) etfPkCodes.shift();
+        etfPkCodes.push(code);
+      }
+      renderEtfLeaderboard();
+    }
+
+    function applyEtfPkPreset(codes) {
+      const validSet = new Set(etfLeaderboardItems.map(e => e.code));
+      etfPkCodes = codes.filter(c => validSet.has(c)).slice(0, 3);
+      renderEtfLeaderboard();
+      const panel = document.getElementById('etfComparePanel');
+      if (panel && etfPkCodes.length >= 2) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function setEtfPkWindow(win) {
+      etfPkWindow = win;
+      renderEtfLeaderboard();
+    }
+
+    function clearEtfPk() {
+      etfPkCodes = [];
+      renderEtfLeaderboard();
+    }
+
+    function fmtEtfPct(val, showSign = true) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+      const sign = (showSign && val > 0) ? '+' : '';
+      return `${sign}${val.toFixed(2)}%`;
+    }
+
+    function etfPctColor(val) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return 'text-slate-500';
+      if (val > 0) return 'text-rose-400';
+      if (val < 0) return 'text-emerald-400';
+      return 'text-slate-300';
+    }
+
+    function computeEtfDcaStats(monthlyNav, months, monthlyAmt) {
+      if (!Array.isArray(monthlyNav) || monthlyNav.length < months) return null;
+      const slice = monthlyNav.slice(-months);
+      const lastNav = slice[slice.length - 1][1];
+      const firstNav = slice[0][1];
+      if (!lastNav || !firstNav || firstNav <= 0) return null;
+
+      let totalShares = 0;
+      let totalCost = 0;
+      for (let i = 0; i < slice.length; i++) {
+        const p = slice[i][1];
+        if (p > 0) {
+          totalShares += monthlyAmt / p;
+          totalCost += monthlyAmt;
+        }
+      }
+      const dcaFinal = totalShares * lastNav;
+      const dcaRetPct = ((dcaFinal / totalCost) - 1) * 100;
+      const lumpFinal = totalCost * (lastNav / firstNav);
+      const lumpRetPct = ((lumpFinal / totalCost) - 1) * 100;
+      return {
+        months: slice.length,
+        startYm: slice[0][0],
+        endYm: slice[slice.length - 1][0],
+        totalCost,
+        dcaFinal,
+        dcaRetPct,
+        lumpFinal,
+        lumpRetPct,
+      };
+    }
+
+    function buildEtfSingleCurveSvgHtml(etf, win) {
+      const nav = etf.monthlyNav || [];
+      if (nav.length < 3) return '<div class="py-6 text-center text-xs text-slate-500">暫無足夠月線還原淨值資料</div>';
+      const maxPts = win === '1y' ? 13 : (win === '5y' ? 61 : 121);
+      const slice = nav.length > maxPts ? nav.slice(-maxPts) : nav;
+      const base = slice[0][1] || 100;
+      const pts = slice.map(([ym, v]) => [ym, (v / base) * 100]);
+
+      const W = 560;
+      const H = 165;
+      const padL = 44;
+      const padR = 16;
+      const padT = 16;
+      const padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const vals = pts.map(p => p[1]);
+      const minV = Math.min(100, ...vals) * 0.96;
+      const maxV = Math.max(100, ...vals) * 1.04;
+      const span = Math.max(1, maxV - minV);
+
+      const xPx = (i) => padL + (i / Math.max(1, pts.length - 1)) * plotW;
+      const yPx = (v) => padT + ((maxV - v) / span) * plotH;
+
+      const poly = pts.map((p, i) => `${xPx(i).toFixed(1)},${yPx(p[1]).toFixed(1)}`).join(' ');
+      const area = `${padL},${(H - padB).toFixed(1)} ${poly} ${(padL + plotW).toFixed(1)},${(H - padB).toFixed(1)}`;
+      const endVal = pts[pts.length - 1][1];
+      const totalRet = endVal - 100;
+      const lineColor = totalRet >= 0 ? '#fb7185' : '#34d399';
+      const fillTint = totalRet >= 0 ? 'rgba(244,63,94,0.16)' : 'rgba(16,185,129,0.16)';
+      const y100 = yPx(100);
+
+      const midIdx = Math.floor(pts.length / 2);
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[175px] select-none" role="img" aria-label="${etf.code} 歷史含息淨值曲線">
+          <line x1="${padL}" y1="${y100.toFixed(1)}" x2="${W - padR}" y2="${y100.toFixed(1)}" stroke="#475569" stroke-width="1" stroke-dasharray="3 3" />
+          <polygon points="${area}" fill="${fillTint}" />
+          <polyline points="${poly}" fill="none" stroke="${lineColor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="${xPx(pts.length - 1).toFixed(1)}" cy="${yPx(endVal).toFixed(1)}" r="3.5" fill="${lineColor}" stroke="#060a12" stroke-width="1.5" />
+          <!-- Y Labels -->
+          <text x="${padL - 5}" y="${padT + 8}" text-anchor="end" fill="#94a3b8" font-size="9" font-family="monospace">${maxV.toFixed(0)}</text>
+          <text x="${padL - 5}" y="${y100 + 3}" text-anchor="end" fill="#cbd5e1" font-size="9" font-family="monospace">100</text>
+          <text x="${padL - 5}" y="${H - padB}" text-anchor="end" fill="#94a3b8" font-size="9" font-family="monospace">${minV.toFixed(0)}</text>
+          <!-- X Labels -->
+          <text x="${padL}" y="${H - 7}" text-anchor="start" fill="#94a3b8" font-size="9" font-family="monospace">${pts[0][0]}</text>
+          <text x="${xPx(midIdx).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#64748b" font-size="9" font-family="monospace">${pts[midIdx][0]}</text>
+          <text x="${W - padR}" y="${H - 7}" text-anchor="end" fill="#94a3b8" font-size="9" font-family="monospace">${pts[pts.length - 1][0]}</text>
+          <!-- Period Total Return Badge -->
+          <text x="${W - padR - 4}" y="${padT + 11}" text-anchor="end" fill="${lineColor}" font-size="11" font-weight="700" font-family="monospace">期間含息 ${totalRet >= 0 ? '+' : ''}${totalRet.toFixed(1)}% (100→${endVal.toFixed(0)})</text>
+        </svg>
+      `;
+    }
+
+    function buildEtfOverlayPkSvgHtml(selectedEtfs, win) {
+      // Intersect common YYYY-MM dates across selected ETFs
+      const maps = selectedEtfs.map(e => new Map(e.monthlyNav || []));
+      let commonYms = (selectedEtfs[0].monthlyNav || []).map(p => p[0]);
+      for (let i = 1; i < maps.length; i++) {
+        commonYms = commonYms.filter(ym => maps[i].has(ym));
+      }
+      const maxPts = win === '1y' ? 13 : (win === '5y' ? 61 : 121);
+      if (commonYms.length > maxPts) commonYms = commonYms.slice(-maxPts);
+      if (commonYms.length < 3) {
+        return '<div class="py-8 text-center text-xs text-slate-400">所選 ETF 共同重疊歷史月份不足，請更換組合或改選 1 年區間。</div>';
+      }
+
+      const seriesList = selectedEtfs.map((e, idx) => {
+        const mp = maps[idx];
+        const base = mp.get(commonYms[0]) || 100;
+        const pts = commonYms.map(ym => [ym, (mp.get(ym) / base) * 100]);
+        return { etf: e, color: ETF_PK_COLORS[idx % ETF_PK_COLORS.length], pts };
+      });
+
+      const W = 680;
+      const H = 225;
+      const padL = 48;
+      const padR = 76;
+      const padT = 18;
+      const padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const allVals = seriesList.flatMap(s => s.pts.map(p => p[1]));
+      const minV = Math.min(100, ...allVals) * 0.95;
+      const maxV = Math.max(100, ...allVals) * 1.05;
+      const span = Math.max(1, maxV - minV);
+
+      const xPx = (i) => padL + (i / Math.max(1, commonYms.length - 1)) * plotW;
+      const yPx = (v) => padT + ((maxV - v) / span) * plotH;
+      const y100 = yPx(100);
+      const midIdx = Math.floor(commonYms.length / 2);
+
+      const linesSvg = seriesList.map(s => {
+        const poly = s.pts.map((p, i) => `${xPx(i).toFixed(1)},${yPx(p[1]).toFixed(1)}`).join(' ');
+        const lastVal = s.pts[s.pts.length - 1][1];
+        const ret = lastVal - 100;
+        const endX = xPx(s.pts.length - 1);
+        const endY = yPx(lastVal);
+        return `
+          <polyline points="${poly}" fill="none" stroke="${s.color}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="3.5" fill="${s.color}" stroke="#060a12" stroke-width="1.4" />
+          <text x="${(endX + 6).toFixed(1)}" y="${(endY + 3).toFixed(1)}" fill="${s.color}" font-size="10" font-weight="700" font-family="monospace">${s.etf.code} ${ret >= 0 ? '+' : ''}${ret.toFixed(0)}%</text>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[235px] select-none" role="img" aria-label="多檔 ETF 含息總報酬疊圖 PK">
+          <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="#1e293b" stroke-width="1" />
+          <line x1="${padL}" y1="${y100.toFixed(1)}" x2="${W - padR}" y2="${y100.toFixed(1)}" stroke="#475569" stroke-width="1" stroke-dasharray="4 3" />
+          <text x="${padL - 5}" y="${padT + 8}" text-anchor="end" fill="#94a3b8" font-size="9" font-family="monospace">${maxV.toFixed(0)}</text>
+          <text x="${padL - 5}" y="${y100 + 3}" text-anchor="end" fill="#cbd5e1" font-size="9" font-family="monospace">100</text>
+          <text x="${padL - 5}" y="${H - padB}" text-anchor="end" fill="#94a3b8" font-size="9" font-family="monospace">${minV.toFixed(0)}</text>
+          <text x="${padL}" y="${H - 8}" text-anchor="start" fill="#94a3b8" font-size="9" font-family="monospace">${commonYms[0]} (基準=100)</text>
+          <text x="${xPx(midIdx).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="9" font-family="monospace">${commonYms[midIdx]}</text>
+          <text x="${W - padR}" y="${H - 8}" text-anchor="end" fill="#94a3b8" font-size="9" font-family="monospace">${commonYms[commonYms.length - 1]}</text>
+          ${linesSvg}
+        </svg>
+      `;
+    }
+
+    function renderEtfComparePanel() {
+      const panel = document.getElementById('etfComparePanel');
+      if (!panel) return;
+      const byCode = new Map(etfLeaderboardItems.map(e => [e.code, e]));
+      const selected = etfPkCodes.map(c => byCode.get(c)).filter(Boolean);
+
+      if (selected.length === 0) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      const winBtn = (w, lbl) => `
+        <button onclick="setEtfPkWindow('${w}')" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${
+          etfPkWindow === w ? 'bg-sky-500/25 text-sky-200 border-sky-400/60' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+        }">${lbl}</button>
+      `;
+
+      const pillsHtml = selected.map((e, i) => `
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-[11px] font-mono">
+          <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${ETF_PK_COLORS[i]}"></span>
+          <strong class="text-white">${e.code}</strong>
+          <span class="text-slate-300 font-sans">${e.name}</span>
+          <button onclick="toggleEtfPk('${e.code}', event)" class="text-slate-500 hover:text-rose-400 ml-0.5"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+        </span>
+      `).join('');
+
+      const tableRows = selected.map((e, i) => `
+        <tr class="border-t border-slate-800/80 text-[11px]">
+          <td class="py-2 pr-2 whitespace-nowrap font-mono">
+            <span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${ETF_PK_COLORS[i]}"></span>
+            <strong class="text-white">${e.code}</strong>
+            <span class="text-slate-300 font-sans ml-1">${e.name}</span>
+          </td>
+          <td class="py-2 px-1.5 font-mono font-bold text-right ${etfPctColor(e.cagr1y)}">${fmtEtfPct(e.cagr1y)}</td>
+          <td class="py-2 px-1.5 font-mono font-bold text-right ${etfPctColor(e.cagr5y)}">${fmtEtfPct(e.cagr5y)}</td>
+          <td class="py-2 px-1.5 font-mono font-bold text-right ${etfPctColor(e.cagr10y)}">${fmtEtfPct(e.cagr10y)}</td>
+          <td class="py-2 px-1.5 font-mono text-right text-emerald-300">${e.mdd5y !== null ? `${e.mdd5y.toFixed(1)}%` : '—'}</td>
+          <td class="py-2 px-1.5 font-mono text-right text-cyan-300">${e.sharpe !== null ? e.sharpe.toFixed(2) : '—'}</td>
+          <td class="py-2 px-1.5 font-mono text-right text-amber-300">${e.divYield12m !== null ? `${e.divYield12m.toFixed(2)}%` : '—'}</td>
+          <td class="py-2 pl-1.5 font-mono text-right text-slate-300">${e.expenseRatio.toFixed(2)}%</td>
+        </tr>
+      `).join('');
+
+      panel.innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-scale-balanced text-sky-400"></i>
+              <span>ETF 含息總報酬疊圖 PK</span>
+            </span>
+            ${pillsHtml}
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${winBtn('1y', '近1年')}
+            ${winBtn('5y', '近5年')}
+            ${winBtn('10y', '近10年')}
+            <button onclick="clearEtfPk()" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] text-slate-400 hover:text-white transition">清除</button>
+          </div>
+        </div>
+        ${selected.length < 2
+          ? '<div class="py-4 text-center text-xs text-slate-400 bg-slate-950/70 rounded-xl border border-slate-800">請再從下方榜單勾選 1～2 檔 ETF（最多 3 檔），即可疊圖比較共同期間的含息總報酬走勢。</div>'
+          : `
+            <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2">
+              ${buildEtfOverlayPkSvgHtml(selected, etfPkWindow)}
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[10px] text-slate-400 font-mono">
+                    <th class="pb-1.5 pr-2">ETF</th>
+                    <th class="pb-1.5 px-1.5 text-right">1年年化</th>
+                    <th class="pb-1.5 px-1.5 text-right">5年年化</th>
+                    <th class="pb-1.5 px-1.5 text-right">10年年化</th>
+                    <th class="pb-1.5 px-1.5 text-right">5Y回撤</th>
+                    <th class="pb-1.5 px-1.5 text-right">夏普值</th>
+                    <th class="pb-1.5 px-1.5 text-right">12M配息</th>
+                    <th class="pb-1.5 pl-1.5 text-right">內扣費</th>
+                  </tr>
+                </thead>
+                <tbody>${tableRows}</tbody>
+              </table>
+            </div>
+          `
+        }
+      `;
+    }
+
+    function buildEtfLeaderboardCardHtml(etf, rankIdx) {
+      const catMeta = ETF_CATEGORY_META[etf.category] || ETF_CATEGORY_META.all;
+      const isExpanded = etfExpandedCode === etf.code;
+      const pkIdx = etfPkCodes.indexOf(etf.code);
+      const isPk = pkIdx >= 0;
+
+      let rankBadgeCls = 'bg-slate-800 text-slate-300 border-slate-700';
+      if (rankIdx === 1) rankBadgeCls = 'bg-amber-500/25 text-amber-200 border-amber-400/60';
+      else if (rankIdx === 2) rankBadgeCls = 'bg-slate-400/25 text-slate-100 border-slate-300/50';
+      else if (rankIdx === 3) rankBadgeCls = 'bg-orange-500/25 text-orange-200 border-orange-400/50';
+
+      const chg = Number(etf.chgPct) || 0;
+      const chgCls = chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-400');
+      const currencyUnit = etf.currency === 'USD' ? 'USD' : 'TWD';
+
+      const cagrBox = (label, cagrVal, cumVal, sortKey, reqYears) => {
+        const isActiveCol = etfSortBy === sortKey;
+        const hasVal = cagrVal !== null && cagrVal !== undefined;
+        return `
+          <div class="rounded-xl p-2 sm:p-2.5 border ${
+            isActiveCol
+              ? 'bg-sky-950/40 border-sky-400/60'
+              : 'bg-slate-950/80 border-slate-800/90'
+          } flex flex-col justify-between">
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <span>${label}</span>
+              ${isActiveCol ? '<span class="text-sky-300 font-bold">★</span>' : ''}
+            </div>
+            <div class="font-mono text-base sm:text-lg font-bold mt-0.5 leading-tight ${hasVal ? etfPctColor(cagrVal) : 'text-slate-500'}">
+              ${hasVal ? fmtEtfPct(cagrVal) : `未滿${reqYears}年`}
+            </div>
+            <div class="text-[10px] font-mono text-slate-500 mt-0.5 truncate">
+              ${hasVal && cumVal !== null ? `累計 ${cumVal >= 0 ? '+' : ''}${cumVal.toFixed(0)}%` : (etf.cagrAll !== null ? `成立來 ${fmtEtfPct(etf.cagrAll)}` : `已上市 ${etf.historyYears} 年`)}
+            </div>
+          </div>
+        `;
+      };
+
+      const tagsHtml = (etf.strategyTags || []).map(tag =>
+        `<span class="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-700/80 text-sky-200 text-[10px]">#${tag}</span>`
+      ).join('');
+
+      let expandedHtml = '';
+      if (isExpanded) {
+        const dca1 = computeEtfDcaStats(etf.monthlyNav, 12, etfDcaMonthly);
+        const dca5 = computeEtfDcaStats(etf.monthlyNav, 60, etfDcaMonthly);
+        const dca10 = computeEtfDcaStats(etf.monthlyNav, 120, etfDcaMonthly);
+        const fmtMoney = (n) => Math.round(n).toLocaleString('en-US');
+
+        const dcaRow = (title, st) => {
+          if (!st) {
+            return `<div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5 text-[11px] text-slate-500 flex items-center justify-between"><span>${title}</span><span>上市未滿該年限</span></div>`;
+          }
+          return `
+            <div class="rounded-xl bg-slate-950/85 border border-slate-800 p-2.5 space-y-1 text-[11px]">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white">${title} <span class="text-[10px] font-mono text-slate-500">(${st.startYm}～${st.endYm})</span></span>
+                <span class="font-mono font-bold ${etfPctColor(st.dcaRetPct)}">定期定額 ${st.dcaRetPct >= 0 ? '+' : ''}${st.dcaRetPct.toFixed(1)}%</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 font-mono text-[10px] pt-1 border-t border-slate-800/70">
+                <div><div class="text-slate-500 font-sans">累積本金</div><div class="text-slate-200 font-semibold">${fmtMoney(st.totalCost)}</div></div>
+                <div><div class="text-slate-500 font-sans">定期定額期末</div><div class="text-sky-300 font-bold">${fmtMoney(st.dcaFinal)}</div></div>
+                <div><div class="text-slate-500 font-sans">同等單筆期末</div><div class="text-amber-300 font-semibold">${fmtMoney(st.lumpFinal)}</div></div>
+              </div>
+            </div>
+          `;
+        };
+
+        const detWinBtn = (w, lbl) => `
+          <button onclick="setEtfDetailWindow('${w}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${
+            etfDetailWindow === w ? 'bg-sky-500/25 text-sky-200 border-sky-400/60' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+          }">${lbl}</button>
+        `;
+
+        expandedHtml = `
+          <div class="pt-3 mt-2 border-t border-slate-800 space-y-3">
+            <!-- Real Historical Total Return Curve -->
+            <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <i class="fa-solid fa-chart-area text-sky-400"></i>
+                  <span>歷史含息總報酬走勢圖（基準 = 100）</span>
+                </span>
+                <div class="flex items-center gap-1">
+                  ${detWinBtn('1y', '1年')}
+                  ${detWinBtn('5y', '5年')}
+                  ${detWinBtn('10y', '10年')}
+                </div>
+              </div>
+              ${buildEtfSingleCurveSvgHtml(etf, etfDetailWindow)}
+            </div>
+
+            <!-- Real Historical Monthly DCA vs Lump-Sum Simulator -->
+            <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <i class="fa-solid fa-piggy-bank text-amber-400"></i>
+                  <span>真實歷史定期定額 vs 單筆試算（${currencyUnit}）</span>
+                </div>
+                <div class="flex items-center gap-1 flex-wrap text-[10px]">
+                  <span class="text-slate-400">每月扣款：</span>
+                  ${[5000, 10000, 30000].map(amt => `
+                    <button onclick="setEtfDcaMonthly(${amt})" class="px-2 py-0.5 rounded-md font-mono border transition ${
+                      etfDcaMonthly === amt ? 'bg-amber-500/20 text-amber-200 border-amber-400/60 font-bold' : 'bg-slate-950 text-slate-400 border-slate-700 hover:text-white'
+                    }">${amt.toLocaleString()}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                ${dcaRow('近 1 年 (12期)', dca1)}
+                ${dcaRow('近 5 年 (60期)', dca5)}
+                ${dcaRow('近 10 年 (120期)', dca10)}
+              </div>
+            </div>
+
+            <!-- Fit For & Risk Note -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-emerald-950/25 border border-emerald-500/30 p-2.5">
+                <div class="text-[11px] font-bold text-emerald-300 mb-0.5">🎯 適合對象與資產定位</div>
+                <p class="text-slate-300 text-[11px] leading-relaxed">${etf.fitFor}</p>
+              </div>
+              <div class="rounded-xl bg-amber-950/25 border border-amber-500/30 p-2.5">
+                <div class="text-[11px] font-bold text-amber-300 mb-0.5">⚠️ 投資前必看風險提醒</div>
+                <p class="text-slate-300 text-[11px] leading-relaxed">${etf.riskNote}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <article class="glass-panel rounded-2xl p-3 sm:p-4 border ${isPk ? 'border-sky-400/70 ring-1 ring-sky-400/40' : 'border-slate-800/90 hover:border-slate-700'} transition space-y-2.5">
+          <!-- Header Row -->
+          <div class="flex items-start justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 min-w-0 flex-wrap">
+              <span class="px-2 py-0.5 rounded-lg border font-mono text-xs font-bold shrink-0 ${rankBadgeCls}">#${rankIdx}</span>
+              <span class="font-mono text-sm sm:text-base font-bold text-sky-300 shrink-0">${etf.code}</span>
+              <h3 class="text-sm sm:text-base font-bold text-white truncate">${etf.name}</h3>
+              <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold shrink-0 ${catMeta.badgeCls}">${catMeta.short}</span>
+              <span class="text-[10px] font-mono text-slate-400 hidden sm:inline">成立 ${etf.inceptionYear}・${etf.historyYears}年數據</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right font-mono leading-tight">
+                <div class="text-xs sm:text-sm font-bold text-white">${etf.currency === 'USD' ? '$' : ''}${formatNumber(etf.price)} <span class="text-[10px] font-semibold ${chgCls}">${chg > 0 ? '+' : ''}${chg.toFixed(2)}%</span></div>
+                <div class="text-[9px] text-slate-500">${etf.latestDate}</div>
+              </div>
+              <button
+                onclick="toggleEtfPk('${etf.code}', event)"
+                class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center gap-1 ${
+                  isPk
+                    ? 'bg-sky-500/25 text-sky-200 border-sky-400/70'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700'
+                }"
+                title="加入上方多檔疊圖 PK（最多 3 檔）"
+              >
+                <i class="fa-solid ${isPk ? 'fa-check' : 'fa-scale-balanced'} text-[10px]"></i>
+                <span>${isPk ? '已選 PK' : 'PK'}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Core 1Y / 5Y / 10Y Annualized Return Strip -->
+          <div class="grid grid-cols-3 gap-2">
+            ${cagrBox('近 1 年年化', etf.cagr1y, etf.cum1y, 'cagr1y', 1)}
+            ${cagrBox('近 5 年年化', etf.cagr5y, etf.cum5y, 'cagr5y', 5)}
+            ${cagrBox('近 10 年年化', etf.cagr10y, etf.cum10y, 'cagr10y', 10)}
+          </div>
+
+          <!-- Secondary Risk, Yield & Fee Bar -->
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-[10px] font-mono">
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 px-2 py-1">
+              <div class="text-slate-500 font-sans">近12M殖利率</div>
+              <div class="text-amber-300 font-bold">${etf.divYield12m !== null ? `${etf.divYield12m.toFixed(2)}%` : '—'}</div>
+            </div>
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 px-2 py-1">
+              <div class="text-slate-500 font-sans">5Y最大回撤</div>
+              <div class="text-emerald-300 font-bold">${etf.mdd5y !== null ? `${etf.mdd5y.toFixed(1)}%` : '—'}</div>
+            </div>
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 px-2 py-1">
+              <div class="text-slate-500 font-sans">年化波動率</div>
+              <div class="text-slate-200 font-semibold">${etf.volAnn !== null ? `${etf.volAnn.toFixed(1)}%` : '—'}</div>
+            </div>
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 px-2 py-1">
+              <div class="text-slate-500 font-sans">夏普值</div>
+              <div class="text-cyan-300 font-bold">${etf.sharpe !== null ? etf.sharpe.toFixed(2) : '—'}</div>
+            </div>
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 px-2 py-1">
+              <div class="text-slate-500 font-sans">內扣費用率</div>
+              <div class="text-slate-200 font-semibold">${etf.expenseRatio.toFixed(2)}%</div>
+            </div>
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 px-2 py-1">
+              <div class="text-slate-500 font-sans">配息頻率</div>
+              <div class="text-slate-200 font-sans font-semibold">${etf.divFreq}</div>
+            </div>
+          </div>
+
+          <!-- Stock Selection Strategy Box (Always Visible) -->
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800/90 p-2.5 sm:p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-sky-300"><i class="fa-solid fa-chess-knight mr-1"></i>選股策略</span>
+                <span class="text-slate-400">追蹤指數：<strong class="text-slate-200">${etf.indexName}</strong></span>
+              </div>
+              <span class="text-[10px] font-mono text-slate-400">${etf.holdingsCount}・${etf.rebalanceFreq}</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">${etf.strategySummary}</p>
+            <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+              <div class="flex items-center gap-1 flex-wrap">${tagsHtml}</div>
+              <button
+                onclick="toggleEtfExpand('${etf.code}')"
+                class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-200 text-[11px] font-semibold transition flex items-center gap-1 shrink-0"
+              >
+                <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chart-line'} text-[10px]"></i>
+                <span>${isExpanded ? '收合回測與試算' : '展開走勢圖 & 定期定額試算'}</span>
+              </button>
+            </div>
+          </div>
+
+          ${expandedHtml}
+        </article>
+      `;
+    }
+
+    function renderEtfLeaderboard() {
+      const listEl = document.getElementById('etfLeaderboardList');
+      const champsEl = document.getElementById('etfChampionsBar');
+      const chipsEl = document.getElementById('etfCategoryChips');
+      const badgeEl = document.getElementById('etfUpdatedBadge');
+      if (!listEl) return;
+
+      // Sync Market Buttons
+      ['ALL', 'TW', 'US'].forEach(m => {
+        const el = document.getElementById(`btnEtfMkt${m === 'ALL' ? 'All' : m}`);
+        if (!el) return;
+        el.className = etfMarketFilter === m
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-sky-500/25 text-sky-200 border border-sky-400/50'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+      });
+
+      // Sync Require 10Y Button
+      const reqBtn = document.getElementById('btnEtfRequire10y');
+      const reqTxt = document.getElementById('btnEtfRequire10yText');
+      if (reqBtn && reqTxt) {
+        reqBtn.className = etfRequire10y
+          ? 'px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/60 transition flex items-center gap-1 shrink-0 text-[11px] font-bold'
+          : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold';
+        reqTxt.textContent = etfRequire10y ? '歷史：僅看滿10年' : '歷史：全部年限';
+      }
+
+      if (!etfLeaderboardItems || etfLeaderboardItems.length === 0) {
+        listEl.innerHTML = `<div class="glass-panel rounded-2xl py-10 text-center text-slate-400 text-xs">正在載入被動 ETF 1/5/10 年回測資料庫...</div>`;
+        return;
+      }
+
+      if (badgeEl && etfLeaderboardMeta) {
+        badgeEl.textContent = `${etfLeaderboardItems.length} 檔被動 ETF・資料基準 ${etfLeaderboardMeta.latestDate || ''}`;
+      }
+
+      // Market-scoped base pool for Champions & Category Counts
+      const marketPool = etfMarketFilter === 'ALL'
+        ? etfLeaderboardItems
+        : etfLeaderboardItems.filter(e => e.market === etfMarketFilter);
+
+      // Render 4 Champion Cards
+      if (champsEl) {
+        const pickChamp = (field) => {
+          const valid = marketPool.filter(e => e[field] !== null && e[field] !== undefined);
+          if (!valid.length) return null;
+          return valid.reduce((a, b) => (b[field] > a[field] ? b : a));
+        };
+        const c10 = pickChamp('cagr10y');
+        const c5 = pickChamp('cagr5y');
+        const c1 = pickChamp('cagr1y');
+        const cSh = pickChamp('sharpe');
+
+        const champCard = (title, item, valStr, sortKey, activeCls) => `
+          <button
+            onclick="setEtfSort('${sortKey}')"
+            class="rounded-xl p-2.5 border text-left transition active:scale-[0.98] ${
+              etfSortBy === sortKey
+                ? activeCls
+                : 'bg-slate-900/80 hover:bg-slate-800/80 border-slate-800'
+            }"
+          >
+            <div class="text-[10px] text-slate-400 font-semibold">${title}</div>
+            <div class="mt-0.5 flex items-baseline justify-between gap-1">
+              <span class="text-xs font-bold text-white truncate">${item ? `${item.code} ${item.name}` : '—'}</span>
+              <span class="font-mono text-xs sm:text-sm font-bold text-rose-400 shrink-0">${valStr}</span>
+            </div>
+          </button>
+        `;
+
+        champsEl.innerHTML = [
+          champCard('🏆 10 年年化冠軍', c10, c10 ? fmtEtfPct(c10.cagr10y) : '—', 'cagr10y', 'bg-amber-500/20 border-amber-400/70'),
+          champCard('🚀 5 年年化冠軍', c5, c5 ? fmtEtfPct(c5.cagr5y) : '—', 'cagr5y', 'bg-sky-500/20 border-sky-400/70'),
+          champCard('⚡ 近 1 年冠軍', c1, c1 ? fmtEtfPct(c1.cagr1y) : '—', 'cagr1y', 'bg-rose-500/20 border-rose-400/70'),
+          champCard('🛡️ 夏普值效率王', cSh, cSh ? `${cSh.sharpe.toFixed(2)}` : '—', 'sharpe', 'bg-emerald-500/20 border-emerald-400/70'),
+        ].join('');
+      }
+
+      // Render Category Chips
+      if (chipsEl) {
+        const cats = ['all', 'marketCap', 'dividend', 'tech', 'overseas', 'usCore', 'bond'];
+        chipsEl.innerHTML = cats.map(c => {
+          const meta = ETF_CATEGORY_META[c];
+          const cnt = c === 'all' ? marketPool.length : marketPool.filter(e => e.category === c).length;
+          if (c !== 'all' && cnt === 0) return '';
+          const active = etfCategoryFilter === c;
+          return `
+            <button
+              onclick="setEtfCategory('${c}')"
+              class="px-2.5 py-1 rounded-lg text-[11px] border transition flex items-center gap-1 ${
+                active
+                  ? 'bg-sky-500/25 text-sky-200 border-sky-400/60 font-bold'
+                  : 'bg-slate-950/70 text-slate-400 hover:text-slate-200 border-slate-800 font-semibold'
+              }"
+            >
+              <span>${meta.label}</span>
+              <span class="font-mono text-[10px] opacity-80">${cnt}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Render Overlay PK Panel
+      renderEtfComparePanel();
+
+      // Filter & Sort List
+      let filtered = [...marketPool];
+      if (etfCategoryFilter !== 'all') {
+        filtered = filtered.filter(e => e.category === etfCategoryFilter);
+      }
+      if (etfRequire10y) {
+        filtered = filtered.filter(e => e.cagr10y !== null && e.cagr10y !== undefined);
+      }
+      if (etfSearchQuery) {
+        filtered = filtered.filter(e =>
+          e.code.toLowerCase().includes(etfSearchQuery) ||
+          e.name.toLowerCase().includes(etfSearchQuery) ||
+          (e.indexName && e.indexName.toLowerCase().includes(etfSearchQuery)) ||
+          (e.strategySummary && e.strategySummary.toLowerCase().includes(etfSearchQuery)) ||
+          (e.strategyTags || []).some(t => t.toLowerCase().includes(etfSearchQuery))
+        );
+      }
+
+      filtered.sort((a, b) => {
+        if (etfSortBy === 'expenseRatio') {
+          return (a.expenseRatio ?? 99) - (b.expenseRatio ?? 99);
+        }
+        if (etfSortBy === 'mdd5y') {
+          // Less negative (shallower drawdown) ranks higher
+          const av = a.mdd5y ?? -999;
+          const bv = b.mdd5y ?? -999;
+          return bv - av;
+        }
+        const av = a[etfSortBy];
+        const bv = b[etfSortBy];
+        const aHas = av !== null && av !== undefined;
+        const bHas = bv !== null && bv !== undefined;
+        if (aHas !== bHas) return aHas ? -1 : 1;
+        if (aHas && bHas && bv !== av) return bv - av;
+        // Tie-breaker: 5Y CAGR -> 1Y CAGR
+        return (b.cagr5y ?? b.cagr1y ?? -999) - (a.cagr5y ?? a.cagr1y ?? -999);
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="glass-panel rounded-2xl py-10 px-4 text-center text-slate-400 text-xs">查無符合條件的被動 ETF，請清除搜尋條件或切換分類。</div>`;
+      } else {
+        listEl.innerHTML = filtered.map((etf, idx) => buildEtfLeaderboardCardHtml(etf, idx + 1)).join('');
+      }
+    }
+
+    /*************************************************************************
      * 8. LAYOUT SWITCHING, MODALS & EXPORT
      *************************************************************************/
     function switchLayout(mode) {
       const normalized = mode === 'split' ? 'watchlist' : mode;
-      const safeMode = ['home', 'watchlist', 'leaderboard', 'kd', 'sector', 'detail'].includes(normalized) ? normalized : 'home';
+      const safeMode = ['home', 'watchlist', 'leaderboard', 'kd', 'sector', 'etf', 'detail'].includes(normalized) ? normalized : 'home';
       currentLayout = safeMode;
 
       const homeEl = document.getElementById('homeViewContainer');
@@ -9363,6 +10249,7 @@ const STOCK_PERF_PRESETS = {
       const leaderboardEl = document.getElementById('leaderboardViewContainer');
       const kdEl = document.getElementById('kdViewContainer');
       const sectorEl = document.getElementById('sectorViewContainer');
+      const etfEl = document.getElementById('etfViewContainer');
       const detailEl = document.getElementById('detailViewContainer');
       const navHomeBtn = document.getElementById('navHomeBtn');
       const siteFooter = document.getElementById('siteFooter');
@@ -9372,6 +10259,7 @@ const STOCK_PERF_PRESETS = {
       if (leaderboardEl) leaderboardEl.classList.toggle('hidden', safeMode !== 'leaderboard');
       if (kdEl) kdEl.classList.toggle('hidden', safeMode !== 'kd');
       if (sectorEl) sectorEl.classList.toggle('hidden', safeMode !== 'sector');
+      if (etfEl) etfEl.classList.toggle('hidden', safeMode !== 'etf');
       if (detailEl) detailEl.classList.toggle('hidden', safeMode !== 'detail');
       if (navHomeBtn) navHomeBtn.classList.toggle('hidden', safeMode === 'home');
       if (siteFooter) siteFooter.classList.toggle('hidden', safeMode === 'home');
@@ -9382,6 +10270,7 @@ const STOCK_PERF_PRESETS = {
         if (homeCountEl) homeCountEl.textContent = stocks.length;
         updateHomeKdSummary();
         updateHomeSectorSummary();
+        updateHomeEtfSummary();
       } else if (safeMode === 'watchlist') {
         renderWatchlistGrid();
       } else if (safeMode === 'leaderboard') {
@@ -9394,6 +10283,9 @@ const STOCK_PERF_PRESETS = {
       } else if (safeMode === 'sector') {
         renderSectorRadar();
         if (Object.keys(technicalsStockMap || {}).length === 0) syncTechnicals();
+      } else if (safeMode === 'etf') {
+        renderEtfLeaderboard();
+        if (!etfLeaderboardItems || etfLeaderboardItems.length === 0) syncEtfLeaderboard();
       } else if (safeMode === 'detail') {
         renderRightDetailPanel();
       }
