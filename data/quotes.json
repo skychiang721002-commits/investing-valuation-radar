@@ -1,7 +1,7 @@
 {
   "version": "2.10.0",
-  "updatedAt": "2026-12-10 14:46:53",
-  "timestamp": 1796885213,
+  "updatedAt": "2026-12-10 17:10:29",
+  "timestamp": 1796893829,
   "total": 127,
   "marketSessions": {
     "TWSE": {
@@ -17,22 +17,22 @@
       "isLive": false
     },
     "NASDAQ": {
-      "status": "CLOSED",
-      "desc": "美股已收盤",
-      "hours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isLive": false
+      "status": "PRE",
+      "desc": "美股盤前交易",
+      "hours": "美東 04:00~09:30",
+      "isLive": true
     },
     "NYSE": {
-      "status": "CLOSED",
-      "desc": "美股已收盤",
-      "hours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isLive": false
+      "status": "PRE",
+      "desc": "美股盤前交易",
+      "hours": "美東 04:00~09:30",
+      "isLive": true
     },
     "HKEX": {
-      "status": "OPEN",
-      "desc": "港股盤中交易",
-      "hours": "09:30~16:00",
-      "isLive": true
+      "status": "CLOSED",
+      "desc": "港股已收盤",
+      "hours": "16:00 收盤",
+      "isLive": false
     },
     "TSE": {
       "status": "CLOSED",
@@ -188,7 +188,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 48,
+      "marketCapRank": 47,
       "isTop50Cap": true,
       "isTop100Cap": true
     },
@@ -218,7 +218,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 55,
+      "marketCapRank": 53,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -278,7 +278,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 47,
+      "marketCapRank": 46,
       "isTop50Cap": true,
       "isTop100Cap": true
     },
@@ -301,16 +301,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 74686492,
-      "marketCapVal": 240490504240,
-      "marketCap": "2,404.9 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 58,
+      "marketCapRank": 106,
       "isTop50Cap": false,
-      "isTop100Cap": true
+      "isTop100Cap": false
     },
     "6488": {
       "code": "6488",
@@ -331,16 +331,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 528113725,
-      "marketCapVal": 289934435025,
-      "marketCap": "2,899.3 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 51,
+      "marketCapRank": 107,
       "isTop50Cap": false,
-      "isTop100Cap": true
+      "isTop100Cap": false
     },
     "5347": {
       "code": "5347",
@@ -361,16 +361,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 1878502192,
-      "marketCapVal": 223541760848,
-      "marketCap": "2,235.4 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 61,
+      "marketCapRank": 108,
       "isTop50Cap": false,
-      "isTop100Cap": true
+      "isTop100Cap": false
     },
     "3374": {
       "code": "3374",
@@ -391,16 +391,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 271364316,
-      "marketCapVal": 88057720542,
-      "marketCap": "880.6 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 87,
+      "marketCapRank": 109,
       "isTop50Cap": false,
-      "isTop100Cap": true
+      "isTop100Cap": false
     },
     "2408": {
       "code": "2408",
@@ -488,7 +488,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 96,
+      "marketCapRank": 87,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -511,16 +511,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 221439247,
-      "marketCapVal": 368696346255,
-      "marketCap": "3,687.0 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 45,
-      "isTop50Cap": true,
-      "isTop100Cap": true
+      "marketCapRank": 110,
+      "isTop50Cap": false,
+      "isTop100Cap": false
     },
     "6770": {
       "code": "6770",
@@ -548,7 +548,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 59,
+      "marketCapRank": 56,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -578,7 +578,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 72,
+      "marketCapRank": 66,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -601,16 +601,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 356463418,
-      "marketCapVal": 98383903368,
-      "marketCap": "983.8 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 85,
+      "marketCapRank": 111,
       "isTop50Cap": false,
-      "isTop100Cap": true
+      "isTop100Cap": false
     },
     "2458": {
       "code": "2458",
@@ -638,9 +638,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 102,
+      "marketCapRank": 93,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "2317": {
       "code": "2317",
@@ -788,7 +788,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 73,
+      "marketCapRank": 67,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -818,7 +818,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 70,
+      "marketCapRank": 65,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -968,7 +968,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 80,
+      "marketCapRank": 74,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -998,7 +998,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 88,
+      "marketCapRank": 80,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -1028,7 +1028,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 62,
+      "marketCapRank": 58,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -1088,9 +1088,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 106,
+      "marketCapRank": 97,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "6285": {
       "code": "6285",
@@ -1118,7 +1118,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 84,
+      "marketCapRank": 78,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -1238,7 +1238,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 78,
+      "marketCapRank": 72,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -1291,16 +1291,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 93661403,
-      "marketCapVal": 84857231118,
-      "marketCap": "848.6 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 89,
+      "marketCapRank": 112,
       "isTop50Cap": false,
-      "isTop100Cap": true
+      "isTop100Cap": false
     },
     "3653": {
       "code": "3653",
@@ -1358,7 +1358,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 99,
+      "marketCapRank": 90,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -1418,7 +1418,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 67,
+      "marketCapRank": 62,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -1508,7 +1508,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 57,
+      "marketCapRank": 55,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -1568,7 +1568,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 54,
+      "marketCapRank": 52,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -1591,16 +1591,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 299460093,
-      "marketCapVal": 198542041659,
-      "marketCap": "1,985.4 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 65,
+      "marketCapRank": 113,
       "isTop50Cap": false,
-      "isTop100Cap": true
+      "isTop100Cap": false
     },
     "2383": {
       "code": "2383",
@@ -1651,16 +1651,16 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 1155193105,
-      "marketCapVal": 158839051938,
-      "marketCap": "1,588.4 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 71,
+      "marketCapRank": 114,
       "isTop50Cap": false,
-      "isTop100Cap": true
+      "isTop100Cap": false
     },
     "6176": {
       "code": "6176",
@@ -1688,9 +1688,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 105,
+      "marketCapRank": 96,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "2478": {
       "code": "2478",
@@ -1718,7 +1718,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 113,
+      "marketCapRank": 102,
       "isTop50Cap": false,
       "isTop100Cap": false
     },
@@ -2108,7 +2108,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 69,
+      "marketCapRank": 64,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2138,7 +2138,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 56,
+      "marketCapRank": 54,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2168,9 +2168,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 103,
+      "marketCapRank": 94,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "2801": {
       "code": "2801",
@@ -2198,7 +2198,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 49,
+      "marketCapRank": 48,
       "isTop50Cap": true,
       "isTop100Cap": true
     },
@@ -2288,7 +2288,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 46,
+      "marketCapRank": 45,
       "isTop50Cap": true,
       "isTop100Cap": true
     },
@@ -2348,7 +2348,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 53,
+      "marketCapRank": 51,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2378,7 +2378,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 68,
+      "marketCapRank": 63,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2408,7 +2408,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 94,
+      "marketCapRank": 85,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2438,7 +2438,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 74,
+      "marketCapRank": 68,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2468,7 +2468,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 90,
+      "marketCapRank": 81,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2498,7 +2498,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 66,
+      "marketCapRank": 61,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2528,7 +2528,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 79,
+      "marketCapRank": 73,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2588,7 +2588,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 75,
+      "marketCapRank": 69,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2618,7 +2618,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 92,
+      "marketCapRank": 83,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2648,7 +2648,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 97,
+      "marketCapRank": 88,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2678,7 +2678,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 86,
+      "marketCapRank": 79,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2708,7 +2708,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 63,
+      "marketCapRank": 59,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2738,7 +2738,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 50,
+      "marketCapRank": 49,
       "isTop50Cap": true,
       "isTop100Cap": true
     },
@@ -2768,9 +2768,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 104,
+      "marketCapRank": 95,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "1605": {
       "code": "1605",
@@ -2798,7 +2798,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 77,
+      "marketCapRank": 71,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2858,7 +2858,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 64,
+      "marketCapRank": 60,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2888,8 +2888,8 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 52,
-      "isTop50Cap": false,
+      "marketCapRank": 50,
+      "isTop50Cap": true,
       "isTop100Cap": true
     },
     "2618": {
@@ -2918,7 +2918,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 60,
+      "marketCapRank": 57,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2948,7 +2948,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 76,
+      "marketCapRank": 70,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -2978,9 +2978,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 107,
+      "marketCapRank": 98,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "6472": {
       "code": "6472",
@@ -3008,7 +3008,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 98,
+      "marketCapRank": 89,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -3038,7 +3038,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 100,
+      "marketCapRank": 91,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -3068,9 +3068,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 111,
+      "marketCapRank": 100,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "4147": {
       "code": "4147",
@@ -3091,14 +3091,14 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 273202425,
-      "marketCapVal": 16200903802,
-      "marketCap": "162.0 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 108,
+      "marketCapRank": 115,
       "isTop50Cap": false,
       "isTop100Cap": false
     },
@@ -3121,14 +3121,14 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 346206765,
-      "marketCapVal": 14800339204,
-      "marketCap": "148.0 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 110,
+      "marketCapRank": 116,
       "isTop50Cap": false,
       "isTop100Cap": false
     },
@@ -3188,7 +3188,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 91,
+      "marketCapRank": 82,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -3218,7 +3218,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 83,
+      "marketCapRank": 77,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -3248,7 +3248,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 93,
+      "marketCapRank": 84,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -3278,7 +3278,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 112,
+      "marketCapRank": 101,
       "isTop50Cap": false,
       "isTop100Cap": false
     },
@@ -3308,7 +3308,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 82,
+      "marketCapRank": 76,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -3338,7 +3338,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 81,
+      "marketCapRank": 75,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -3368,9 +3368,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 101,
+      "marketCapRank": 92,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "6409": {
       "code": "6409",
@@ -3398,7 +3398,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 95,
+      "marketCapRank": 86,
       "isTop50Cap": false,
       "isTop100Cap": true
     },
@@ -3428,9 +3428,9 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 109,
+      "marketCapRank": 99,
       "isTop50Cap": false,
-      "isTop100Cap": false
+      "isTop100Cap": true
     },
     "2342": {
       "code": "2342",
@@ -3458,7 +3458,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 117,
+      "marketCapRank": 105,
       "isTop50Cap": false,
       "isTop100Cap": false
     },
@@ -3481,14 +3481,14 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 94427191,
-      "marketCapVal": 1180339888,
-      "marketCap": "11.8 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 118,
+      "marketCapRank": 117,
       "isTop50Cap": false,
       "isTop100Cap": false
     },
@@ -3518,7 +3518,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 116,
+      "marketCapRank": 104,
       "isTop50Cap": false,
       "isTop100Cap": false
     },
@@ -3548,7 +3548,7 @@
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 114,
+      "marketCapRank": 103,
       "isTop50Cap": false,
       "isTop100Cap": false
     },
@@ -3563,15 +3563,15 @@
       "high": 134.39,
       "low": 128.76,
       "volume": 258616084,
-      "time": "14:47:07",
+      "time": "17:10:49",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "AAPL": {
       "code": "AAPL",
@@ -3584,15 +3584,15 @@
       "high": 353.85,
       "low": 348.14,
       "volume": 30576722,
-      "time": "14:47:07",
+      "time": "17:10:49",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "TSLA": {
       "code": "TSLA",
@@ -3603,17 +3603,17 @@
       "changePct": -4.3,
       "open": 349.02,
       "high": 361.2,
-      "low": 348.18,
+      "low": 348.17,
       "volume": 38122055,
-      "time": "14:47:07",
+      "time": "17:10:49",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "MSFT": {
       "code": "MSFT",
@@ -3626,15 +3626,15 @@
       "high": 470.88,
       "low": 453.55,
       "volume": 25984857,
-      "time": "14:47:07",
+      "time": "17:10:49",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "AMD": {
       "code": "AMD",
@@ -3644,18 +3644,18 @@
       "change": 18.89,
       "changePct": 4.51,
       "open": 437.85,
-      "high": 438.26,
+      "high": 438.28,
       "low": 414.67,
       "volume": 23872123,
-      "time": "14:47:08",
+      "time": "17:10:49",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "AVGO": {
       "code": "AVGO",
@@ -3668,15 +3668,15 @@
       "high": 318.05,
       "low": 306.69,
       "volume": 34105660,
-      "time": "14:47:08",
+      "time": "17:10:49",
       "market": "NASDAQ",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "TSM": {
       "code": "TSM",
@@ -3689,36 +3689,36 @@
       "high": 342.3,
       "low": 332.3,
       "volume": 15468173,
-      "time": "14:47:08",
+      "time": "17:10:49",
       "market": "NYSE",
       "currency": "USD",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "CLOSED",
-      "sessionDesc": "美股已收盤",
-      "sessionHours": "美東 16:00 收盤 (今晚 22:30 開盤)",
-      "isSessionLive": false
+      "sessionStatus": "PRE",
+      "sessionDesc": "美股盤前交易",
+      "sessionHours": "美東 04:00~09:30",
+      "isSessionLive": true
     },
     "0700": {
       "code": "0700",
       "name": "騰訊控股",
-      "price": 350.6,
+      "price": 349.4,
       "prevClose": 347.6,
-      "change": 3.0,
-      "changePct": 0.86,
-      "open": 350.6,
+      "change": 1.8,
+      "changePct": 0.52,
+      "open": 349.4,
       "high": 354.0,
       "low": 344.4,
-      "volume": 9321926,
-      "time": "14:47:08",
+      "volume": 14882952,
+      "time": "17:10:49",
       "market": "HKEX",
       "currency": "HK$",
       "marketCap": "—",
       "marketCapVal": 0,
-      "sessionStatus": "OPEN",
-      "sessionDesc": "港股盤中交易",
-      "sessionHours": "09:30~16:00",
-      "isSessionLive": true
+      "sessionStatus": "CLOSED",
+      "sessionDesc": "港股已收盤",
+      "sessionHours": "16:00 收盤",
+      "isSessionLive": false
     },
     "7203": {
       "code": "7203",
@@ -3731,7 +3731,7 @@
       "high": 3389.0,
       "low": 3342.0,
       "volume": 13770600,
-      "time": "14:47:08",
+      "time": "17:10:50",
       "market": "TSE",
       "currency": "¥",
       "marketCap": "—",
@@ -3760,14 +3760,14 @@
       "date": "20261210",
       "market": "TPEX",
       "currency": "NT$",
-      "shares": 65710019,
-      "marketCapVal": 9823647840,
-      "marketCap": "98.2 億",
+      "shares": 0,
+      "marketCapVal": 0,
+      "marketCap": "—",
       "sessionStatus": "CLOSED",
       "sessionDesc": "今日已收盤",
       "sessionHours": "13:30 收盤",
       "isSessionLive": false,
-      "marketCapRank": 115,
+      "marketCapRank": 118,
       "isTop50Cap": false,
       "isTop100Cap": false
     }
