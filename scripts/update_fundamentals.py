@@ -336,6 +336,52 @@ def fetch_official_ratios(h):
     return ratios
 
 
+def fetch_factset_consensus(universe):
+    """Fetch FactSet institutional 12M price target consensus (avg/median/high/low) via TradingView Taiwan scanner."""
+    tickers = []
+    for code, info in universe.items():
+        mkt = (info.get('market') or 'TWSE').upper()
+        ex = 'TPEX' if mkt in ('TPEX', 'OTC') else 'TWSE'
+        tickers.append(f'{ex}:{code}')
+    if not tickers:
+        return {}
+    out = {}
+    url = 'https://scanner.tradingview.com/taiwan/scan'
+    cols = ['name', 'price_target_average', 'price_target_median', 'price_target_high', 'price_target_low']
+    for i in range(0, len(tickers), 400):
+        chunk = tickers[i:i + 400]
+        payload = json.dumps({'symbols': {'tickers': chunk}, 'columns': cols}).encode('utf-8')
+        try:
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                headers={
+                    'User-Agent': UA['User-Agent'],
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode('utf-8', 'ignore'))
+            for row in data.get('data') or []:
+                sym = str(row.get('s') or '')
+                vals = row.get('d') or []
+                if ':' not in sym or len(vals) < 5:
+                    continue
+                code = sym.split(':', 1)[1].strip().upper()
+                avg, med, hi, lo = vals[1], vals[2], vals[3], vals[4]
+                if (med and med > 0) or (avg and avg > 0):
+                    out[code] = {
+                        'avg': round(float(avg), 2) if (avg and avg > 0) else None,
+                        'median': round(float(med), 2) if (med and med > 0) else None,
+                        'high': round(float(hi), 2) if (hi and hi > 0) else None,
+                        'low': round(float(lo), 2) if (lo and lo > 0) else None,
+                    }
+        except Exception as e:  # noqa: BLE001
+            print(f'Warning FactSet/TradingView consensus: {e}', file=sys.stderr)
+    return out
+
+
 def fetch_history_perf(h, sym):
     """Real period returns from 1y daily closes."""
     d = h.get_json(f'https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=1d&range=1y')
@@ -1114,7 +1160,8 @@ def main():
         add_codes_str=args.add_codes,
     )
     ratios = fetch_official_ratios(h)
-    print(f'Universe: {len(universe)} TW stocks | official ratios: {len(ratios)} | crumb: {bool(h.crumb)}', flush=True)
+    factset_map = fetch_factset_consensus(universe)
+    print(f'Universe: {len(universe)} TW stocks | official ratios: {len(ratios)} | factset: {len(factset_map)} | crumb: {bool(h.crumb)}', flush=True)
 
     # Phase 1: Collect raw market & financial data for every stock concurrently (6 workers)
     fetched = {}
@@ -1239,19 +1286,73 @@ def main():
 
         got_tgt = False
         tgt_mean = raw(fd, 'targetMeanPrice')
+        tgt_med = raw(fd, 'targetMedianPrice')
+        tgt_hi = raw(fd, 'targetHighPrice')
+        tgt_lo = raw(fd, 'targetLowPrice')
         n_ana = raw(fd, 'numberOfAnalystOpinions')
-        if tgt_mean and (n_ana or 0) >= 1:
+        has_yh = bool(tgt_mean and tgt_mean > 0 and (n_ana or 0) >= 1)
+        fs = factset_map.get(code)
+        has_fs = bool(fs and (fs.get('median') or fs.get('avg')))
+
+        if has_yh or has_fs:
+            yh_ref = (float(tgt_med) if (tgt_med and tgt_med > 0) else float(tgt_mean)) if has_yh else None
+            fs_ref = (fs.get('median') or fs.get('avg')) if has_fs else None
+            if yh_ref and fs_ref:
+                blended = round(0.5 * yh_ref + 0.5 * fs_ref, 2)
+                src_label = 'Yahoo (LSEG) + FactSet 雙權威共識（中位數）'
+                src_list = ['Yahoo/LSEG', 'FactSet']
+            elif yh_ref:
+                blended = round(yh_ref, 2)
+                src_label = 'Yahoo (LSEG) 分析師共識（中位數）' if (tgt_med and tgt_med > 0) else 'Yahoo Finance 分析師共識'
+                src_list = ['Yahoo/LSEG']
+            else:
+                blended = round(float(fs_ref), 2)
+                src_label = 'FactSet 分析師共識（中位數）' if fs.get('median') else 'FactSet 分析師共識'
+                src_list = ['FactSet']
+
+            highs = [v for v in (tgt_hi if has_yh else None, fs.get('high') if has_fs else None) if v and v > 0]
+            lows = [v for v in (tgt_lo if has_yh else None, fs.get('low') if has_fs else None) if v and v > 0]
+            hi_all = round(max(highs), 2) if highs else None
+            lo_all = round(min(lows), 2) if lows else None
+
             rec.update({
-                'analystTarget': round(tgt_mean, 2),
-                'analystHigh': raw(fd, 'targetHighPrice'),
-                'analystLow': raw(fd, 'targetLowPrice'),
-                'analystCount': n_ana,
-                'consensusLabel': REC_LABELS.get(fd.get('recommendationKey') or '', None),
-                'analystSource': 'Yahoo Finance 分析師共識',
+                'analystTarget': blended,
+                'analystHigh': hi_all,
+                'analystLow': lo_all,
+                'analystCount': n_ana if has_yh else None,
+                'consensusLabel': REC_LABELS.get(fd.get('recommendationKey') or '', None) if has_yh else None,
+                'analystSource': src_label,
+                'analystSources': src_list,
             })
+            if has_yh:
+                rec['analystMean'] = round(float(tgt_mean), 2)
+                if tgt_med and tgt_med > 0:
+                    rec['analystMedian'] = round(float(tgt_med), 2)
+            if has_fs:
+                rec['factsetTarget'] = round(float(fs_ref), 2)
+                if fs.get('avg'):
+                    rec['factsetMean'] = fs['avg']
+
+            alerts = []
+            if hi_all and lo_all and lo_all > 0:
+                disp = round(hi_all / lo_all, 2)
+                rec['analystDispersion'] = disp
+                if disp >= 2.2:
+                    alerts.append(f'外資目標價分歧大（高低差 {disp:.1f} 倍），部分舊報告可能尚未更新')
+            if yh_ref and fs_ref and min(yh_ref, fs_ref) > 0:
+                div_pct = round(abs(yh_ref - fs_ref) / min(yh_ref, fs_ref) * 100.0, 1)
+                rec['analystDivergencePct'] = div_pct
+                if div_pct >= 25.0:
+                    alerts.append(f'Yahoo 與 FactSet 共識落差達 {div_pct:.0f}%')
+            if alerts:
+                rec['analystAlert'] = '；'.join(alerts)
             got_tgt = True
         elif prev.get('analystTarget'):
-            for k in ('analystTarget', 'analystHigh', 'analystLow', 'analystCount', 'consensusLabel', 'analystSource'):
+            for k in (
+                'analystTarget', 'analystMean', 'analystMedian', 'factsetTarget', 'factsetMean',
+                'analystHigh', 'analystLow', 'analystCount', 'consensusLabel',
+                'analystSource', 'analystSources', 'analystDispersion', 'analystDivergencePct', 'analystAlert',
+            ):
                 if k in prev:
                     rec[k] = prev[k]
 
@@ -1327,11 +1428,11 @@ def main():
               f"tgt={rec.get('analystTarget')} models={rec.get('models')} q={(rec.get('quality') or {}).get('score')}")
 
     data = {
-        'version': '2.16.0',
+        'version': '2.17.0',
         'updatedAt': now.strftime('%Y-%m-%d %H:%M:%S'),
         'timestamp': int(now.timestamp()),
         'total': len(out),
-        'coverage': {'perf': ok_perf, 'analyst': ok_tgt, 'academicModel': ok_val},
+        'coverage': {'perf': ok_perf, 'analyst': ok_tgt, 'factset': len(factset_map), 'academicModel': ok_val},
         'methodology': {
             'name': 'Institutional 6-Model Intrinsic Valuation Engine: FCFF/WACC DCF + 5 Peer-Reviewed Models (Public Financial Data)',
             'papers': [

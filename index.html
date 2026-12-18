@@ -1209,13 +1209,28 @@
             </a>
           </div>
         </div>
-        <!-- v2.15.0 -->
+        <!-- v2.17.0 -->
         <div class="relative pl-6 border-l-2 border-emerald-500 space-y-2">
           <div class="absolute -left-2 top-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-slate-950"></div>
           <div class="flex items-center justify-between flex-wrap gap-1">
             <div class="font-bold text-white text-sm flex items-center gap-2">
-              <span>v2.15.0</span>
+              <span>v2.17.0</span>
               <span class="px-2 py-0.2 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold">最新釋出</span>
+            </div>
+            <span class="font-mono text-[11px] text-slate-400">2026-12-18</span>
+          </div>
+          <ul class="list-disc list-inside space-y-1 text-slate-300 leading-relaxed">
+            <li><strong>🎯 Yahoo (LSEG) × FactSet 雙權威機構共識中位數引擎</strong>：整合兩大全球主流共識庫並改採中位數降低單一極端值干擾，同時於卡片與詳情頁新增「外資目標價分歧過大／雙庫落差」警示。</li>
+            <li><strong>📰 台股外資與本土券商目標價「財經快訊＋ADR換算＋共識表」三源整合</strong>：新增即時台股財經新聞外資報告擷取（花旗、大摩、小摩、高盛、美銀、瑞銀、野村、里昂、麥格理、大和、富邦、凱基、元大、永豐等，附原文連結）與赴美 ADR（TSM／UMC／ASX 等）華爾街評級換算，依券商去重保留每家最新報告（最多 12 家），並於最新報告大幅下修時自動亮起「最新報告警示」。</li>
+          </ul>
+        </div>
+
+        <!-- v2.15.0 -->
+        <div class="relative pl-6 border-l-2 border-purple-500 space-y-2">
+          <div class="absolute -left-2 top-0 w-3.5 h-3.5 rounded-full bg-purple-500 border-2 border-slate-950"></div>
+          <div class="flex items-center justify-between flex-wrap gap-1">
+            <div class="font-bold text-white text-sm flex items-center gap-2">
+              <span>v2.15.0</span>
             </div>
             <span class="font-mono text-[11px] text-slate-400">2026-11-24</span>
           </div>
@@ -4718,6 +4733,15 @@ const STOCK_PERF_PRESETS = {
       if (f.cyclicalNormalized !== undefined) target.cyclicalNormalized = f.cyclicalNormalized;
       if (f.analystTarget > 0) {
         target.analystTarget = f.analystTarget;
+        if (f.analystMean > 0) target.analystMean = f.analystMean;
+        if (f.analystMedian > 0) target.analystMedian = f.analystMedian;
+        if (f.factsetTarget > 0) target.factsetTarget = f.factsetTarget;
+        if (f.factsetMean > 0) target.factsetMean = f.factsetMean;
+        if (f.analystSource) target.analystSource = f.analystSource;
+        if (Array.isArray(f.analystSources)) target.analystSources = f.analystSources;
+        if (f.analystDispersion > 0) target.analystDispersion = f.analystDispersion;
+        if (f.analystDivergencePct !== undefined) target.analystDivergencePct = f.analystDivergencePct;
+        target.analystAlert = f.analystAlert || '';
         if (f.analystLow > 0) target.analystLow = f.analystLow;
         if (f.analystHigh > 0) target.analystHigh = f.analystHigh;
         if (f.analystLow > 0 && f.analystHigh > 0) {
@@ -4900,6 +4924,8 @@ const STOCK_PERF_PRESETS = {
       target.analystRatings = entry.ratings;
       target.analystRatingsSource = entry.source || 'Investing.com 公開分析師共識表';
       target.analystRatingsUpdatedAt = entry.updatedAt || '';
+      target.analystRatingsAlert = entry.latestAlert || '';
+      target.analystBrokerCount = entry.brokerCount || entry.ratings.length;
       return true;
     }
 
@@ -4920,6 +4946,7 @@ const STOCK_PERF_PRESETS = {
         }
         saveToStorage();
         renderApp();
+        if (typeof currentLayout !== 'undefined' && currentLayout === 'leaderboard') renderLeaderboard();
         return true;
       } catch (err) {
         console.warn('syncAnalystRatings warning:', err);
@@ -6596,13 +6623,21 @@ const STOCK_PERF_PRESETS = {
             </div>
 
             <!-- 3. 分析師目標價 -->
-            <div class="bg-cyan-950/25 rounded-lg px-1.5 sm:px-2 py-1 border border-cyan-500/20 flex items-baseline justify-between gap-1">
-              <span class="text-[10px] text-cyan-300/90 shrink-0"><span class="sm:hidden">目標</span><span class="hidden sm:inline">分析師目標</span></span>
-              <div class="text-right min-w-0 truncate">
-                <span class="font-mono font-bold text-[11px] sm:text-xs text-cyan-200">${s.analystTarget > 0 ? formatNumber(s.analystTarget) : '—'}</span>
-                ${anaUp !== null ? `<span class="text-[9px] font-mono font-semibold ml-0.5 ${anaUp >= 0 ? 'text-cyan-400' : 'text-rose-400'}">${anaUp >= 0 ? '+' : ''}${anaUp.toFixed(0)}%</span>` : ''}
-              </div>
-            </div>
+            ${(() => {
+              const rEntry = (typeof analystRatingsStockMap !== 'undefined' && analystRatingsStockMap[s.code]) || null;
+              const fEntry = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[s.code]) || null;
+              const warnMsg = s.analystRatingsAlert || (rEntry && rEntry.latestAlert) || s.analystAlert || (fEntry && fEntry.analystAlert) || '';
+              const safeWarn = warnMsg.replace(/"/g, '&quot;');
+              return `
+                <div class="bg-cyan-950/25 rounded-lg px-1.5 sm:px-2 py-1 border ${warnMsg ? 'border-amber-500/40' : 'border-cyan-500/20'} flex items-baseline justify-between gap-1" ${warnMsg ? `title="${safeWarn}"` : ''}>
+                  <span class="text-[10px] ${warnMsg ? 'text-amber-300' : 'text-cyan-300/90'} shrink-0 flex items-center gap-0.5"><span class="sm:hidden">目標</span><span class="hidden sm:inline">分析師目標</span>${warnMsg ? '<span class="text-[9px]">⚠️</span>' : ''}</span>
+                  <div class="text-right min-w-0 truncate">
+                    <span class="font-mono font-bold text-[11px] sm:text-xs text-cyan-200">${s.analystTarget > 0 ? formatNumber(s.analystTarget) : '—'}</span>
+                    ${anaUp !== null ? `<span class="text-[9px] font-mono font-semibold ml-0.5 ${anaUp >= 0 ? 'text-cyan-400' : 'text-rose-400'}">${anaUp >= 0 ? '+' : ''}${anaUp.toFixed(0)}%</span>` : ''}
+                  </div>
+                </div>
+              `;
+            })()}
           </div>
         </div>
       `;
@@ -7131,7 +7166,7 @@ const STOCK_PERF_PRESETS = {
                     </div>
                     <div class="min-w-0">
                       <h3 class="text-sm font-bold text-cyan-300">分析師預估價 (Target)</h3>
-                      <p class="text-[11px] text-slate-400">外資分析師 12M 共識 • 共 ${totalAnalysts || '40+'} 位</p>
+                      <p class="text-[11px] text-slate-400 truncate">${stock.analystSource || '外資分析師 12M 共識'}${totalAnalysts ? ` • 共 ${totalAnalysts} 位` : ''}</p>
                     </div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
@@ -7151,7 +7186,7 @@ const STOCK_PERF_PRESETS = {
 
                 <div class="mt-3.5 sm:mt-4 flex items-baseline justify-between flex-wrap gap-2 bg-slate-950/70 rounded-xl p-3.5 sm:p-4 border border-cyan-500/20">
                   <div>
-                    <div class="text-[11px] text-slate-400">12 個月平均目標價</div>
+                    <div class="text-[11px] text-slate-400">${(stock.analystMedian > 0 || stock.factsetTarget > 0) ? '12 個月機構共識中位數' : '12 個月平均目標價'}</div>
                     <div class="text-2xl sm:text-4xl font-bold font-mono text-white mt-0.5">
                       ${stock.analystTarget > 0 ? `${cur}${formatNumber(stock.analystTarget)}` : '未提供'}
                     </div>
@@ -7163,6 +7198,36 @@ const STOCK_PERF_PRESETS = {
                     </div>
                   </div>
                 </div>
+
+                ${(() => {
+                  const fRec = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[stock.code]) || {};
+                  const rRec = (typeof analystRatingsStockMap !== 'undefined' && analystRatingsStockMap[stock.code]) || {};
+                  const yhMed = stock.analystMedian || fRec.analystMedian || 0;
+                  const yhMean = stock.analystMean || fRec.analystMean || 0;
+                  const fsTgt = stock.factsetTarget || fRec.factsetTarget || 0;
+                  const alertList = [];
+                  const latestAlert = stock.analystRatingsAlert || rRec.latestAlert || '';
+                  const dispAlert = stock.analystAlert || fRec.analystAlert || '';
+                  if (latestAlert) alertList.push(latestAlert);
+                  if (dispAlert) alertList.push(dispAlert);
+                  let extraHtml = '';
+                  if (yhMed > 0 || fsTgt > 0) {
+                    extraHtml += `
+                      <div class="mt-2.5 flex items-center flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-slate-300 bg-slate-950/45 rounded-lg px-2.5 py-1.5 border border-slate-800/80">
+                        ${yhMed > 0 ? `<span><span class="text-slate-400 font-sans">Yahoo/LSEG：</span><strong class="text-cyan-200">${cur}${formatNumber(yhMed)}</strong>${yhMean > 0 && Math.abs(yhMean - yhMed) / yhMed > 0.01 ? `<span class="text-slate-500"> (均 ${formatNumber(yhMean)})</span>` : ''}</span>` : ''}
+                        ${fsTgt > 0 ? `<span><span class="text-slate-400 font-sans">FactSet：</span><strong class="text-sky-300">${cur}${formatNumber(fsTgt)}</strong></span>` : ''}
+                      </div>
+                    `;
+                  }
+                  if (alertList.length > 0) {
+                    extraHtml += `
+                      <div class="mt-2.5 rounded-lg px-2.5 py-2 bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 space-y-1 leading-relaxed">
+                        ${alertList.map(a => `<div class="flex items-start gap-1.5"><span class="shrink-0">⚠️</span><span>${a}</span></div>`).join('')}
+                      </div>
+                    `;
+                  }
+                  return extraHtml;
+                })()}
               </div>
 
               <!-- Analyst High/Low & Buy/Hold/Sell Breakdown -->
@@ -7345,10 +7410,11 @@ const STOCK_PERF_PRESETS = {
               <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                 <i class="fa-solid fa-building-columns text-cyan-400"></i>
                 <span>外資與券商機構最新目標價明細</span>
+                ${stock.analystRatings && stock.analystRatings.length > 0 ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px] font-mono">共 ${stock.analystRatings.length} 家</span>` : ''}
               </span>
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-[11px] text-slate-400">
-                  ${stock.analystRatingsSource || 'Investing.com / Yahoo 公開評級表'}${stock.analystRatingsUpdatedAt ? ` • 更新 ${stock.analystRatingsUpdatedAt}` : ''}
+                  ${stock.analystRatingsSource || '財經快訊 + Investing.com / Yahoo 公開評級'}${stock.analystRatingsUpdatedAt ? ` • 更新 ${stock.analystRatingsUpdatedAt}` : ''}
                 </span>
                 <button
                   onclick="refreshAnalystRatingsForStock('${stock.code}')"
@@ -7360,7 +7426,27 @@ const STOCK_PERF_PRESETS = {
                 </button>
               </div>
             </div>
-            ${stock.analystRatings && stock.analystRatings.length > 0 ? `
+            ${stock.analystRatings && stock.analystRatings.length > 0 ? (() => {
+              const renderSrcBadge = (r) => {
+                if (r.sourceType === 'news') {
+                  const ttl = (r.newsTitle || r.sourceNote || '財經快訊').replace(/"/g, '&quot;');
+                  if (r.newsUrl) {
+                    return `<a href="${r.newsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="${ttl}" class="px-1.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[10px] font-sans shrink-0 transition">📰 快訊</a>`;
+                  }
+                  return `<span title="${ttl}" class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-sans shrink-0">📰 快訊</span>`;
+                }
+                if (r.sourceType === 'adr') {
+                  const note = (r.sourceNote || 'ADR 換算').replace(/"/g, '&quot;');
+                  return `<span title="${note}" class="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30 text-[10px] font-sans shrink-0">🌎 ADR</span>`;
+                }
+                return '';
+              };
+              const getActionCls = (act) => {
+                if (/降|砍|下修/.test(act || '')) return 'text-rose-300 font-semibold';
+                if (/升|上調|新納入/.test(act || '')) return 'text-emerald-300 font-semibold';
+                return 'text-slate-300';
+              };
+              return `
               <!-- Mobile Card View for Analyst Ratings (Zero Horizontal Scroll) -->
               <div class="md:hidden divide-y divide-slate-800/70">
                 ${stock.analystRatings.map(r => {
@@ -7373,17 +7459,22 @@ const STOCK_PERF_PRESETS = {
                   const rateCls = isSell
                     ? 'bg-rose-500/15 text-rose-300'
                     : (isHold ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300');
+                  const hasPrev = r.prevTarget && r.prevTarget !== '-' && r.prevTarget !== '—';
                   return `
                     <div class="p-3 space-y-1.5 text-xs">
                       <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                           <span class="font-semibold text-white truncate">${r.firm}</span>
                           <span class="px-1.5 py-0.5 rounded ${rateCls} text-[10px] shrink-0">${r.rating}</span>
+                          ${renderSrcBadge(r)}
                         </div>
-                        <span class="font-mono font-bold text-cyan-300 shrink-0">${cur}${r.target}</span>
+                        <div class="text-right shrink-0">
+                          <span class="font-mono font-bold text-cyan-300">${cur}${r.target}</span>
+                          ${hasPrev ? `<span class="text-[10px] font-mono text-slate-500 ml-1">(舊 ${r.prevTarget})</span>` : ''}
+                        </div>
                       </div>
                       <div class="flex items-center justify-between gap-2 text-[11px]">
-                        <span class="text-slate-400">${r.action || '—'} • ${r.date || '—'}</span>
+                        <span class="text-slate-400"><span class="${getActionCls(r.action)}">${r.action || '—'}</span> • ${r.date || '—'}</span>
                         <span class="font-mono font-semibold ${upColor}">空間 ${upStr}</span>
                       </div>
                     </div>
@@ -7415,13 +7506,22 @@ const STOCK_PERF_PRESETS = {
                       const rateCls = isSell
                         ? 'bg-rose-500/15 text-rose-300'
                         : (isHold ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300');
+                      const hasPrev = r.prevTarget && r.prevTarget !== '-' && r.prevTarget !== '—';
                       return `
                         <tr class="hover:bg-slate-800/40">
-                          <td class="py-2 px-3 font-sans font-semibold text-white">${r.firm}</td>
+                          <td class="py-2 px-3 font-sans font-semibold text-white">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                              <span>${r.firm}</span>
+                              ${renderSrcBadge(r)}
+                            </div>
+                          </td>
                           <td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded ${rateCls} text-[11px]">${r.rating}</span></td>
-                          <td class="py-2 px-3 text-right font-bold text-cyan-300">${cur}${r.target}</td>
+                          <td class="py-2 px-3 text-right">
+                            <span class="font-bold text-cyan-300">${cur}${r.target}</span>
+                            ${hasPrev ? `<div class="text-[10px] text-slate-500">舊 ${r.prevTarget}</div>` : ''}
+                          </td>
                           <td class="py-2 px-3 text-right ${upColor}">${upStr}</td>
-                          <td class="py-2 px-3 text-center font-sans text-slate-300">${r.action || '—'}</td>
+                          <td class="py-2 px-3 text-center font-sans ${getActionCls(r.action)}">${r.action || '—'}</td>
                           <td class="py-2 px-3 text-right text-slate-400">${r.date || '—'}</td>
                         </tr>
                       `;
@@ -7429,7 +7529,8 @@ const STOCK_PERF_PRESETS = {
                   </tbody>
                 </table>
               </div>
-            ` : `
+              `;
+            })() : `
               <div class="px-4 py-3 text-xs text-slate-400 flex items-center justify-between gap-2 flex-wrap">
                 <span>目前尚未快取 ${stock.name} (${stock.code}) 的個別外資券商目標價明細（每日排程自動擴充覆蓋）。</span>
                 <button onclick="refreshAnalystRatingsForStock('${stock.code}')" class="text-cyan-300 hover:text-cyan-200 underline underline-offset-2 font-medium">
@@ -7996,6 +8097,11 @@ const STOCK_PERF_PRESETS = {
           peerPe: target.peerPe || '',
           perfBase: target.perfBase ? { ...target.perfBase } : null,
           analystTarget: target.analystTarget || 0,
+          analystMean: target.analystMean || 0,
+          analystMedian: target.analystMedian || 0,
+          factsetTarget: target.factsetTarget || 0,
+          analystSource: target.analystSource || '',
+          analystAlert: target.analystAlert || '',
           analystRange: target.analystRange || `${(target.analystTarget * 0.85).toFixed(2)} - ${(target.analystTarget * 1.15).toFixed(2)}`,
           consensusLabel: target.consensusLabel || (target.analystTarget > target.price ? '買入' : '公允'),
           analystBuy: target.analystBuy || 10,
@@ -8005,7 +8111,10 @@ const STOCK_PERF_PRESETS = {
           pb: target.pb || '...',
           extraMetric: target.extraMetric || `市值: 核心百大`,
           lastUpdated: target.lastUpdated || '標的庫基準',
-          analystRatings: target.analystRatings || []
+          analystRatings: target.analystRatings || [],
+          analystRatingsSource: target.analystRatingsSource || '',
+          analystRatingsUpdatedAt: target.analystRatingsUpdatedAt || '',
+          analystRatingsAlert: target.analystRatingsAlert || ''
         });
         saveToStorage();
         renderApp();
