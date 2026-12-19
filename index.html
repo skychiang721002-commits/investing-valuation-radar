@@ -4925,6 +4925,7 @@ const STOCK_PERF_PRESETS = {
       target.analystRatingsSource = entry.source || 'Investing.com 公開分析師共識表';
       target.analystRatingsUpdatedAt = entry.updatedAt || '';
       target.analystRatingsAlert = entry.latestAlert || '';
+      target.analystRatingsAlertType = entry.latestAlertType || '';
       target.analystBrokerCount = entry.brokerCount || entry.ratings.length;
       return true;
     }
@@ -6626,11 +6627,36 @@ const STOCK_PERF_PRESETS = {
             ${(() => {
               const rEntry = (typeof analystRatingsStockMap !== 'undefined' && analystRatingsStockMap[s.code]) || null;
               const fEntry = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[s.code]) || null;
-              const warnMsg = s.analystRatingsAlert || (rEntry && rEntry.latestAlert) || s.analystAlert || (fEntry && fEntry.analystAlert) || '';
+              const latestMsg = s.analystRatingsAlert || (rEntry && rEntry.latestAlert) || '';
+              const dispMsg = s.analystAlert || (fEntry && fEntry.analystAlert) || '';
+              let alertType = s.analystRatingsAlertType || (rEntry && rEntry.latestAlertType) || '';
+              if (!alertType && latestMsg) {
+                if (/目標調降|最新報告警示|調降|低 \d+%/.test(latestMsg)) alertType = 'down';
+                else if (/目標調高|最新看多快訊|調高|高 \d+%/.test(latestMsg)) alertType = 'up';
+              }
+              const warnMsg = latestMsg || dispMsg || '';
               const safeWarn = warnMsg.replace(/"/g, '&quot;');
+
+              let boxCls = 'bg-cyan-950/25 border-cyan-500/20';
+              let lblCls = 'text-cyan-300/90';
+              let lblHtml = '<span class="sm:hidden">目標</span><span class="hidden sm:inline">分析師目標</span>';
+              if (alertType === 'down') {
+                boxCls = 'bg-rose-950/30 border-rose-500/45';
+                lblCls = 'text-rose-300 font-semibold';
+                lblHtml = '目標調降';
+              } else if (alertType === 'up') {
+                boxCls = 'bg-emerald-950/30 border-emerald-500/45';
+                lblCls = 'text-emerald-300 font-semibold';
+                lblHtml = '目標調高';
+              } else if (dispMsg) {
+                boxCls = 'bg-cyan-950/25 border-amber-500/40';
+                lblCls = 'text-amber-300';
+                lblHtml = '目標分歧';
+              }
+
               return `
-                <div class="bg-cyan-950/25 rounded-lg px-1.5 sm:px-2 py-1 border ${warnMsg ? 'border-amber-500/40' : 'border-cyan-500/20'} flex items-baseline justify-between gap-1" ${warnMsg ? `title="${safeWarn}"` : ''}>
-                  <span class="text-[10px] ${warnMsg ? 'text-amber-300' : 'text-cyan-300/90'} shrink-0 flex items-center gap-0.5"><span class="sm:hidden">目標</span><span class="hidden sm:inline">分析師目標</span>${warnMsg ? '<span class="text-[9px]">⚠️</span>' : ''}</span>
+                <div class="${boxCls} rounded-lg px-1.5 sm:px-2 py-1 border flex items-baseline justify-between gap-1" ${warnMsg ? `title="${safeWarn}"` : ''}>
+                  <span class="text-[10px] ${lblCls} shrink-0 whitespace-nowrap">${lblHtml}</span>
                   <div class="text-right min-w-0 truncate">
                     <span class="font-mono font-bold text-[11px] sm:text-xs text-cyan-200">${s.analystTarget > 0 ? formatNumber(s.analystTarget) : '—'}</span>
                     ${anaUp !== null ? `<span class="text-[9px] font-mono font-semibold ml-0.5 ${anaUp >= 0 ? 'text-cyan-400' : 'text-rose-400'}">${anaUp >= 0 ? '+' : ''}${anaUp.toFixed(0)}%</span>` : ''}
@@ -7205,11 +7231,13 @@ const STOCK_PERF_PRESETS = {
                   const yhMed = stock.analystMedian || fRec.analystMedian || 0;
                   const yhMean = stock.analystMean || fRec.analystMean || 0;
                   const fsTgt = stock.factsetTarget || fRec.factsetTarget || 0;
-                  const alertList = [];
                   const latestAlert = stock.analystRatingsAlert || rRec.latestAlert || '';
+                  let latestType = stock.analystRatingsAlertType || rRec.latestAlertType || '';
+                  if (!latestType && latestAlert) {
+                    if (/目標調降|最新報告警示|調降|低 \d+%/.test(latestAlert)) latestType = 'down';
+                    else if (/目標調高|最新看多快訊|調高|高 \d+%/.test(latestAlert)) latestType = 'up';
+                  }
                   const dispAlert = stock.analystAlert || fRec.analystAlert || '';
-                  if (latestAlert) alertList.push(latestAlert);
-                  if (dispAlert) alertList.push(dispAlert);
                   let extraHtml = '';
                   if (yhMed > 0 || fsTgt > 0) {
                     extraHtml += `
@@ -7219,10 +7247,23 @@ const STOCK_PERF_PRESETS = {
                       </div>
                     `;
                   }
-                  if (alertList.length > 0) {
+                  if (latestAlert) {
+                    const isDown = latestType === 'down';
+                    const isUp = latestType === 'up';
+                    const cls = isDown
+                      ? 'bg-rose-500/10 border-rose-500/40 text-rose-200'
+                      : (isUp ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-amber-500/10 border-amber-500/35 text-amber-200');
+                    const icon = isDown ? '📉' : (isUp ? '📈' : '⚠️');
                     extraHtml += `
-                      <div class="mt-2.5 rounded-lg px-2.5 py-2 bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 space-y-1 leading-relaxed">
-                        ${alertList.map(a => `<div class="flex items-start gap-1.5"><span class="shrink-0">⚠️</span><span>${a}</span></div>`).join('')}
+                      <div class="mt-2.5 rounded-lg px-2.5 py-2 border text-[11px] leading-relaxed ${cls}">
+                        <div class="flex items-start gap-1.5"><span class="shrink-0">${icon}</span><span>${latestAlert}</span></div>
+                      </div>
+                    `;
+                  }
+                  if (dispAlert) {
+                    extraHtml += `
+                      <div class="mt-2 rounded-lg px-2.5 py-1.5 bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 leading-relaxed">
+                        <div class="flex items-start gap-1.5"><span class="shrink-0">⚠️</span><span>${dispAlert}</span></div>
                       </div>
                     `;
                   }
@@ -8114,7 +8155,8 @@ const STOCK_PERF_PRESETS = {
           analystRatings: target.analystRatings || [],
           analystRatingsSource: target.analystRatingsSource || '',
           analystRatingsUpdatedAt: target.analystRatingsUpdatedAt || '',
-          analystRatingsAlert: target.analystRatingsAlert || ''
+          analystRatingsAlert: target.analystRatingsAlert || '',
+          analystRatingsAlertType: target.analystRatingsAlertType || ''
         });
         saveToStorage();
         renderApp();

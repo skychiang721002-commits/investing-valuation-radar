@@ -773,29 +773,63 @@ def merge_and_dedup_ratings(candidate_rows, now_tw, max_firms=12, ref_price=None
 
 
 def compute_latest_alert(ratings, consensus_target, now_tw):
-    """Detect when a recent (<=35d) broker report diverges sharply from the consensus average."""
-    if not ratings or not consensus_target or consensus_target <= 0:
-        return None
-    recent_cutoff = (now_tw - timedelta(days=35)).strftime('%Y-%m-%d')
+    """
+    Detect recent target-price direction for UI badges ('目標調降' / '目標調高'):
+    1) Sharp divergence vs consensus (<=35d): <= -25% -> 'down', >= +30% -> 'up'
+    2) Explicit recent broker target cut/hike (<=14d): action 調降/降級 or 調升/升評 -> 'down'/'up'
+    Returns (alert_type, alert_message) or (None, None).
+    """
+    if not ratings:
+        return None, None
+    recent_35 = (now_tw - timedelta(days=35)).strftime('%Y-%m-%d')
+    recent_14 = (now_tw - timedelta(days=14)).strftime('%Y-%m-%d')
+
+    # Pass 1: Sharp divergence vs consensus within 35 days
+    if consensus_target and consensus_target > 0:
+        for r in ratings:
+            iso_d = date_to_iso(r.get('date'))
+            if iso_d < recent_35:
+                break
+            t_num = r.get('targetNum')
+            if not t_num or t_num <= 0:
+                continue
+            diff_pct = (t_num / consensus_target - 1.0) * 100.0
+            if diff_pct <= -25.0:
+                return 'down', (
+                    f"目標調降：{r['firm']} ({r['date']}) 目標價 {t_num:,.0f}，"
+                    f"較共識 {consensus_target:,.0f} 低 {abs(diff_pct):.0f}%"
+                )
+            if diff_pct >= 30.0:
+                return 'up', (
+                    f"目標調高：{r['firm']} ({r['date']}) 目標價 {t_num:,.0f}，"
+                    f"較共識 {consensus_target:,.0f} 高 {diff_pct:.0f}%"
+                )
+
+    # Pass 2: Explicit recent broker cut/hike within 14 days
     for r in ratings:
         iso_d = date_to_iso(r.get('date'))
-        if iso_d < recent_cutoff:
+        if iso_d < recent_14:
             break
         t_num = r.get('targetNum')
         if not t_num or t_num <= 0:
             continue
-        diff_pct = (t_num / consensus_target - 1.0) * 100.0
-        if diff_pct <= -25.0:
-            return (
-                f"最新報告警示：{r['firm']} ({r['date']}) 目標價 {t_num:,.0f}，"
-                f"較共識 {consensus_target:,.0f} 低 {abs(diff_pct):.0f}%"
-            )
-        if diff_pct >= 30.0:
-            return (
-                f"最新看多快訊：{r['firm']} ({r['date']}) 目標價 {t_num:,.0f}，"
-                f"較共識 {consensus_target:,.0f} 高 {diff_pct:.0f}%"
-            )
-    return None
+        act = str(r.get('action') or '')
+        prev_num = None
+        try:
+            pv = float(str(r.get('prevTarget') or '').replace(',', ''))
+            if pv > 0:
+                prev_num = pv
+        except ValueError:
+            prev_num = None
+
+        if any(k in act for k in ('調降', '降級', '下修', '砍')) or (prev_num and t_num <= prev_num * 0.92):
+            prev_txt = f'（原 {prev_num:,.0f}）' if prev_num else ''
+            return 'down', f"目標調降：{r['firm']} ({r['date']}) 調降至 {t_num:,.0f}{prev_txt}"
+        if any(k in act for k in ('調升', '升評', '上調', '上修')) or (prev_num and t_num >= prev_num * 1.08):
+            prev_txt = f'（原 {prev_num:,.0f}）' if prev_num else ''
+            return 'up', f"目標調高：{r['firm']} ({r['date']}) 調高至 {t_num:,.0f}{prev_txt}"
+
+    return None, None
 
 
 def summarize_sources(ratings):
@@ -961,7 +995,7 @@ def main():
             all_firms.add(r['firm'])
         info = stocks.get(code) or {}
         name = info.get('name') or prev_entry.get('name') or code
-        alert = compute_latest_alert(merged_rows, consensus_map.get(code), now)
+        alert_type, alert = compute_latest_alert(merged_rows, consensus_map.get(code), now)
         entry = {
             'code': code,
             'name': name,
@@ -972,6 +1006,7 @@ def main():
         }
         if alert:
             entry['latestAlert'] = alert
+            entry['latestAlertType'] = alert_type
         out_stocks[code] = entry
 
     payload = {
