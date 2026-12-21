@@ -4623,14 +4623,33 @@ const STOCK_PERF_PRESETS = {
 
     // Single-stock Fair Value & Analyst Target deep sync
     async function refreshStockValuation(code) {
-      const stock = stocks.find(s => s.code === code);
+      const stock = stocks.find(s => s.code === code) || TAIWAN_CORE_UNIVERSE.find(u => u.code === code) || (typeof resolveStockRecord === 'function' ? resolveStockRecord(code) : null);
       if (!stock) return;
 
       loadingCodes.add(code);
       renderApp();
-      showToast(`正在線上向 Investing.com 即時檢索 ${stock.name} (${stock.code}) 最新公允價值與外資目標價...`, 'info');
+      showToast(`正在同步 ${stock.name} (${stock.code}) 最新雙權威共識目標價與六模型估值...`, 'info');
 
       try {
+        // 1. Always refresh from latest daily 6-model & Yahoo/LSEG + FactSet + News/ADR feeds first (zero 403)
+        await Promise.all([
+          typeof syncFundamentals === 'function' ? syncFundamentals() : Promise.resolve(false),
+          typeof syncAnalystRatings === 'function' ? syncAnalystRatings() : Promise.resolve(false),
+        ]);
+        const fRec = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[code]) || null;
+        if (fRec && (fRec.fairValue > 0 || fRec.analystTarget > 0)) {
+          applyFundamentals(stock, fRec);
+          if (typeof analystRatingsStockMap !== 'undefined' && analystRatingsStockMap[code]) {
+            applyAnalystRatingsEntry(stock, analystRatingsStockMap[code]);
+          }
+          saveToStorage();
+          renderApp();
+          const tgtTxt = stock.analystTarget > 0 ? `，共識目標價: ${stock.currency || 'NT$'}${formatNumber(stock.analystTarget)}` : '';
+          showToast(`✅ 已同步 ${stock.name} (${stock.code}) 最新估值（更新 ${fRec.updatedAt || '今日'}）\n模型參考價: ${stock.currency || 'NT$'}${formatNumber(stock.fairValue)}${tgtTxt}`, 'success');
+          return;
+        }
+
+        // 2. Fallback to live Investing.com proxy only for stocks not covered by daily Python feeds
         const updated = await fetchLiveStockFromInvesting(stock.code, stock.market, stock.name);
         if (updated) {
           if (updated.fairValue) stock.fairValue = updated.fairValue;
@@ -4642,7 +4661,9 @@ const STOCK_PERF_PRESETS = {
           if (updated.analystBuy !== undefined) stock.analystBuy = updated.analystBuy;
           if (updated.analystHold !== undefined) stock.analystHold = updated.analystHold;
           if (updated.analystSell !== undefined) stock.analystSell = updated.analystSell;
-          if (updated.analystRatings) stock.analystRatings = updated.analystRatings;
+          if (updated.analystRatings && updated.analystRatings.length > 0 && (!stock.analystRatings || stock.analystRatings.length === 0)) {
+            stock.analystRatings = updated.analystRatings;
+          }
           if (updated.pe) stock.pe = updated.pe;
           if (updated.pb) stock.pb = updated.pb;
           if (updated.eps) stock.eps = updated.eps;
@@ -4652,7 +4673,6 @@ const STOCK_PERF_PRESETS = {
           stock.lastValuationUpdate = `${nowStr} 線上檢索`;
           stock.lastUpdated = `${nowStr} 即時同步`;
 
-          // Sync to TAIWAN_CORE_UNIVERSE & communityPool
           const u = TAIWAN_CORE_UNIVERSE.find(x => x.code === code);
           if (u) {
             if (updated.fairValue) u.fairValue = updated.fairValue;
@@ -4667,11 +4687,11 @@ const STOCK_PERF_PRESETS = {
 
           saveToStorage();
           renderApp();
-          showToast(`✅ ${stock.name} (${stock.code}) 公允價與分析師目標價已更新！\n公允價: NT$ ${formatNumber(stock.fairValue)}，分析師目標價: NT$ ${formatNumber(stock.analystTarget)}`, 'success');
+          showToast(`✅ ${stock.name} (${stock.code}) 公允價與分析師目標價已更新！`, 'success');
         }
       } catch (err) {
-        console.error('refreshStockValuation error:', err);
-        showToast(`⚠️ 線上檢索失敗 (${err.message})，已維持本機基準數值。`, 'error');
+        console.warn('refreshStockValuation fallback error:', err);
+        showToast(`ℹ️ 線上外部代理暫時限流（${err.message}），已保留最新排程估值與雙共識數值。`, 'info');
       } finally {
         loadingCodes.delete(code);
         renderApp();
@@ -4683,30 +4703,44 @@ const STOCK_PERF_PRESETS = {
     async function batchRefreshValuations() {
       if (isBatchUpdatingValuations) return;
       isBatchUpdatingValuations = true;
-      showToast(`開始依序線上檢索 ${stocks.length} 檔自選股公允價與外資目標價...`, 'info');
+      showToast(`正在同步所有自選股最新雙權威共識目標價與六模型估值...`, 'info');
 
       let successCount = 0;
-      for (let i = 0; i < stocks.length; i++) {
-        const s = stocks[i];
-        try {
-          showToast(`[${i + 1}/${stocks.length}] 正在檢索 ${s.name} (${s.code})...`, 'info');
-          const updated = await fetchLiveStockFromInvesting(s.code, s.market, s.name);
-          if (updated) {
-            if (updated.fairValue) s.fairValue = updated.fairValue;
-            if (updated.analystTarget) s.analystTarget = updated.analystTarget;
-            if (updated.fairRange) s.fairRange = updated.fairRange;
-            s.lastValuationUpdate = new Date().toLocaleDateString('zh-TW');
+      try {
+        await Promise.all([
+          typeof syncFundamentals === 'function' ? syncFundamentals() : Promise.resolve(false),
+          typeof syncAnalystRatings === 'function' ? syncAnalystRatings() : Promise.resolve(false),
+        ]);
+        const missing = [];
+        stocks.forEach(s => {
+          if (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[s.code]) {
             successCount++;
+          } else {
+            missing.push(s);
           }
-          saveToStorage();
-          renderApp();
-          await new Promise(r => setTimeout(r, 1200));
-        } catch (e) {
-          console.warn(`Valuation fetch skipped for ${s.code}:`, e);
+        });
+        for (let i = 0; i < missing.length; i++) {
+          const s = missing[i];
+          try {
+            const updated = await fetchLiveStockFromInvesting(s.code, s.market, s.name);
+            if (updated) {
+              if (updated.fairValue) s.fairValue = updated.fairValue;
+              if (updated.analystTarget) s.analystTarget = updated.analystTarget;
+              if (updated.fairRange) s.fairRange = updated.fairRange;
+              s.lastValuationUpdate = new Date().toLocaleDateString('zh-TW');
+              successCount++;
+            }
+            saveToStorage();
+            renderApp();
+            await new Promise(r => setTimeout(r, 1200));
+          } catch (e) {
+            console.warn(`Valuation fetch skipped for ${s.code}:`, e);
+          }
         }
+      } finally {
+        isBatchUpdatingValuations = false;
+        showToast(`🎉 已完成 ${successCount}/${stocks.length} 檔自選股最新估值與分析師目標價同步！`, 'success');
       }
-      isBatchUpdatingValuations = false;
-      showToast(`🎉 已成功完成 ${successCount}/${stocks.length} 檔自選股模型參考價與分析師目標價線上檢索！`, 'success');
     }
 
     /*************************************************************************
@@ -4956,10 +4990,28 @@ const STOCK_PERF_PRESETS = {
     }
 
     async function refreshAnalystRatingsForStock(code) {
-      const target = stocks.find(s => s.code === code) || TAIWAN_CORE_UNIVERSE.find(u => u.code === code);
+      const target = stocks.find(s => s.code === code) || TAIWAN_CORE_UNIVERSE.find(u => u.code === code) || (typeof resolveStockRecord === 'function' ? resolveStockRecord(code) : null);
       if (!target) return;
-      showToast(`正在即時檢索 ${target.name || code} (${code}) 最新外資與券商目標價明細...`, 'info');
+      showToast(`正在同步 ${target.name || code} (${code}) 最新外資與券商目標價明細...`, 'info');
       try {
+        // 1. Always sync latest 3-source merged dataset (News + ADR + Investing.com + Dual Consensus) first
+        await Promise.all([
+          typeof syncAnalystRatings === 'function' ? syncAnalystRatings() : Promise.resolve(false),
+          typeof syncFundamentals === 'function' ? syncFundamentals() : Promise.resolve(false),
+        ]);
+        const cached = (typeof analystRatingsStockMap !== 'undefined' && analystRatingsStockMap[code]) || null;
+        if (cached && Array.isArray(cached.ratings) && cached.ratings.length > 0) {
+          applyAnalystRatingsEntry(target, cached);
+          if (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[code]) {
+            applyFundamentals(target, fundamentalsStockMap[code]);
+          }
+          saveToStorage();
+          renderApp();
+          showToast(`✅ 已同步 ${target.name || code} (${code}) 最新 ${cached.ratings.length} 家機構明細（${cached.source || '多源整合'}・更新 ${cached.updatedAt || '今日'}）`, 'success');
+          return;
+        }
+
+        // 2. Fallback to Investing.com proxy only if not yet present in daily dataset (merge, never wipe existing news)
         const meta = await resolveInvestingSlug(code, target.market === 'NASDAQ' || target.market === 'NYSE' ? 'US' : 'TW', target.name || '');
         const eqUrl = `https://r.jina.ai/https://hk.investing.com/equities/${meta.slug}`;
         const resp = await fetch(eqUrl, { headers: { 'X-Wait-For-Selector': 'h1' } });
@@ -4968,22 +5020,28 @@ const STOCK_PERF_PRESETS = {
         const parsed = parseInvestingMarkdown(md, code, meta);
         if (parsed.analystRatings && parsed.analystRatings.length > 0) {
           const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+          const existingRows = Array.isArray(target.analystRatings) ? target.analystRatings : [];
+          const seenFirms = new Set(existingRows.map(r => r.firm));
+          const mergedRows = [...existingRows, ...parsed.analystRatings.filter(r => !seenFirms.has(r.firm))];
           const entry = {
-            ratings: parsed.analystRatings,
-            source: 'Investing.com 即時檢索',
-            updatedAt: nowStr
+            ratings: mergedRows,
+            source: existingRows.length > 0 ? '財經新聞快訊 + Investing.com 即時檢索' : 'Investing.com 即時檢索',
+            updatedAt: nowStr,
+            latestAlert: target.analystRatingsAlert || '',
+            latestAlertType: target.analystRatingsAlertType || ''
           };
           stocks.filter(s => s.code === code).forEach(s => applyAnalystRatingsEntry(s, entry));
           TAIWAN_CORE_UNIVERSE.filter(u => u.code === code).forEach(u => applyAnalystRatingsEntry(u, entry));
+          applyAnalystRatingsEntry(target, entry);
           saveToStorage();
           renderApp();
-          showToast(`✅ 已更新 ${target.name} (${code}) 最新 ${parsed.analystRatings.length} 筆外資券商目標價明細！`, 'success');
+          showToast(`✅ 已補抓 ${target.name || code} (${code}) 最新 ${mergedRows.length} 家外資券商目標價明細！`, 'success');
         } else {
-          showToast(`ℹ️ Investing.com 目前未公開 ${target.name} (${code}) 的個別券商目標價明細表。`, 'info');
+          showToast(`ℹ️ 目前尚無 ${target.name || code} (${code}) 的個別券商具名明細，可先參考上方雙權威共識目標價。`, 'info');
         }
       } catch (err) {
-        console.warn('refreshAnalystRatingsForStock failed:', err);
-        showToast(`⚠️ 即時檢索外資明細暫時受阻（${err.message}），請稍後再試或點擊「開啟 Investing.com 個股頁」。`, 'warning');
+        console.warn('refreshAnalystRatingsForStock fallback failed:', err);
+        showToast(`ℹ️ 外部線上代理暫時限流（${err.message}），此檔尚無個別券商明細快取，可先參考上方雙權威共識或點擊開啟 Investing.com。`, 'info');
       }
     }
 

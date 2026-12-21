@@ -677,9 +677,10 @@ def parse_investing_ratings(md):
 def fetch_investing_ratings_for_stock(code, info):
     slug = (info.get('slug') or '').strip()
     if not slug:
-        return code, [], None
+        return code, [], None, None
 
     url = f'https://r.jina.ai/https://hk.investing.com/equities/{slug}'
+    last_err = None
     for attempt in range(2):
         try:
             req = urllib.request.Request(
@@ -693,19 +694,22 @@ def fetch_investing_ratings_for_stock(code, info):
                 md = r.read().decode('utf-8', 'ignore')
             rows = parse_investing_ratings(md)
             if rows:
-                return code, rows, 'Investing.com 公開分析師共識表'
-            return code, [], None
+                return code, rows, 'Investing.com 公開分析師共識表', None
+            if 'Performing security verification' in md or 'CAPTCHA' in md:
+                return code, [], None, 403
+            return code, [], None, None
         except urllib.error.HTTPError as e:
+            last_err = e.code
             if e.code == 429 and attempt == 0:
-                time.sleep(12)
+                time.sleep(10)
                 continue
-            return code, [], None
+            return code, [], None, e.code
         except Exception:
             if attempt == 0:
                 time.sleep(3)
                 continue
-            return code, [], None
-    return code, [], None
+            return code, [], None, last_err
+    return code, [], None, last_err
 
 
 def merge_and_dedup_ratings(candidate_rows, now_tw, max_firms=12, ref_price=None, ana_low=None, ana_high=None):
@@ -954,14 +958,28 @@ def main():
             non_us = non_us[:limit_inv]
 
         print(f'Fetching Investing.com institutional tables for {len(non_us)} TW/HK/JP stocks (polite pacing)...', flush=True)
+        consec_blocked = 0
         for idx, (c, info) in enumerate(non_us, 1):
-            code, rows, _src = fetch_investing_ratings_for_stock(c, info)
+            code, rows, _src, err_code = fetch_investing_ratings_for_stock(c, info)
             if rows:
                 fresh_by_code.setdefault(code, []).extend(rows)
                 inv_ok += 1
+                consec_blocked = 0
                 print(f'  [INV {idx:3d}/{len(non_us)}] {code:5s} {info["name"][:6]:6s}: {len(rows)} rows (latest {rows[0]["date"]})', flush=True)
-            elif idx % 10 == 0 or idx == len(non_us):
-                print(f'  [INV {idx:3d}/{len(non_us)}] progress (fetched {inv_ok} tables)', flush=True)
+            else:
+                if err_code in (403, 429, 451):
+                    consec_blocked += 1
+                else:
+                    consec_blocked = 0
+                if consec_blocked >= 5 and inv_ok == 0:
+                    print(
+                        f'  [INV] r.jina.ai blocked ({err_code}) for {consec_blocked} consecutive requests; '
+                        f'skipping remaining Investing.com fetches (cached tables + News + ADR preserved).',
+                        flush=True,
+                    )
+                    break
+                if idx % 10 == 0 or idx == len(non_us):
+                    print(f'  [INV {idx:3d}/{len(non_us)}] progress (fetched {inv_ok} tables)', flush=True)
             time.sleep(3.2)
 
     # 5. Merge fresh ratings with existing cached ratings (deduplicated per canonical broker)
