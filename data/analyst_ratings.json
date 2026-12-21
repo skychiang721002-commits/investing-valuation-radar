@@ -1,7 +1,7 @@
 {
   "version": "2.17.0",
-  "updatedAt": "2026-12-19 14:31:20",
-  "timestamp": 1797661880,
+  "updatedAt": "2026-12-21 16:29:07",
+  "timestamp": 1797841747,
   "total": 46,
   "uniqueFirms": 43,
   "freshFetched": {
@@ -16,7 +16,7 @@
       "name": "騰訊控股",
       "source": "Investing.com 共識表",
       "brokerCount": 5,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -80,7 +80,7 @@
       "name": "統一",
       "source": "Investing.com 共識表",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Macquarie 麥格理",
@@ -100,7 +100,7 @@
       "name": "南亞",
       "source": "Investing.com 共識表",
       "brokerCount": 3,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "UBS 瑞銀",
@@ -142,7 +142,7 @@
       "name": "台化",
       "source": "Investing.com 共識表",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -162,7 +162,7 @@
       "name": "華城",
       "source": "財經新聞快訊",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Citi 花旗",
@@ -173,8 +173,8 @@
           "action": "調降",
           "date": "2026年12月17日",
           "sourceType": "news",
-          "sourceNote": "財經快訊 (UDN)",
-          "newsUrl": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE5TbkpoSEdvVkVLRGl6dW04V2UtS3B2SWdfaC1jR1RJM2RTOFFCVzlVVjFrU0ZoYUVnb0lrOHI1dmM2eXlCMTRUbUlidDBsT0Ru0gFWQVVfeXFMTTRnaFJIQUYwOW5GZDhOS1JZb2djdVpRN2Jkb2t1WTFGbVNaaUVfbmktUFd1ZXdESG5mNHpvRTBVWDdMWVVfdVpiOXF6NnBzb05qTkYwdUE?oc=5",
+          "sourceNote": "財經快訊 (經濟日報)",
+          "newsUrl": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBIRG9pM3lyUzdRMWpHalJ5YmZEVThMT2dqbXpSUXFsbnRBb0F6Y0ZpcnllQVJIYW1fSG5uTGptRFVrY0xoRmNHVFNzVGNWeDJKYy1LbUVCcFk5UdIBX0FVX3lxTE5Sb1RaR3hrZV80ZF9fU2dHaUFKV3U5U1l3dHY4cGJDb25hVjd1V1pGYXdXaXl6bjZpbWYzU2l6Q2RCbzM3Ul8tMDkwTl9oU0U2RGMwYnY5eUIyNDBzOXNJ?oc=5",
           "newsTitle": "看好明後年獲利成長？花旗仍大砍華城目標價近兩成至780元"
         }
       ],
@@ -186,7 +186,7 @@
       "name": "中鋼",
       "source": "Investing.com 共識表",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Citi 花旗",
@@ -206,7 +206,7 @@
       "name": "光寶科",
       "source": "Investing.com 共識表",
       "brokerCount": 2,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Nomura 野村",
@@ -237,7 +237,7 @@
       "name": "聯電",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 5,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Goldman Sachs 高盛",
@@ -305,7 +305,7 @@
       "name": "台達電",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 4,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -317,7 +317,7 @@
           "date": "2026年12月04日",
           "sourceType": "news",
           "sourceNote": "財經快訊 (三立新聞)",
-          "newsUrl": "https://news.google.com/rss/articles/CBMiSEFVX3lxTFB3c3VFRjk5R2ZQMlFCb3h0M0M1SmlQV2ZHX3NjRnRKRVVQeTdtcTllUno0aG1iRmpOMU5oMndzNHZBVUxqeHZ5NtIBTEFVX3lxTE4zc0tSTmRTb2FfN1JWOG5KYmNKQ1NLWTEyZERBUDRHNEc5OThnX2FaNVM5WGRaUW9LdTluM1JVU3FvbVR5d1JDRmNDUkk?oc=5",
+          "newsUrl": "https://news.google.com/rss/articles/CBMiS0FVX3lxTFBHcjZQbDE3V1BmeFBpUnc5ZnNCTXBlU2VCQXVwN0dvOTFoenFVcm5BTzBhNmdzWFpFRWg0ZVRqM0ZyaDFra25EUE5PVQ?oc=5",
           "newsTitle": "台達電漲停原因找到了！小摩「看好這項合作」喊加碼：目標價2150元"
         },
         {
@@ -362,7 +362,7 @@
       "name": "鴻海",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 7,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Goldman Sachs 高盛",
@@ -452,7 +452,7 @@
       "name": "國巨*",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 5,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Citi 花旗",
@@ -520,7 +520,7 @@
       "name": "台積電",
       "source": "財經新聞快訊 + 華爾街 ADR 換算 + Investing.com 共識表",
       "brokerCount": 12,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -616,9 +616,9 @@
         {
           "firm": "Bernstein 伯恩斯坦",
           "rating": "優於大盤",
-          "target": "3,968.52",
-          "targetNum": 3968.52,
-          "prevTarget": "3,664.27",
+          "target": "3,964.32",
+          "targetNum": 3964.32,
+          "prevTarget": "3,660.39",
           "action": "調升",
           "date": "2026年11月04日",
           "sourceType": "adr",
@@ -627,9 +627,9 @@
         {
           "firm": "Barclays 巴克萊",
           "rating": "加碼",
-          "target": "4,431.51",
-          "targetNum": 4431.51,
-          "prevTarget": "4,398.44",
+          "target": "4,426.82",
+          "targetNum": 4426.82,
+          "prevTarget": "4,393.79",
           "action": "調升",
           "date": "2026年10月17日",
           "sourceType": "adr",
@@ -638,9 +638,9 @@
         {
           "firm": "DA Davidson",
           "rating": "買入",
-          "target": "3,307.10",
-          "targetNum": 3307.1,
-          "prevTarget": "3,307.10",
+          "target": "3,303.60",
+          "targetNum": 3303.6,
+          "prevTarget": "3,303.60",
           "action": "持平",
           "date": "2026年10月17日",
           "sourceType": "adr",
@@ -660,9 +660,9 @@
         {
           "firm": "Needham",
           "rating": "買入",
-          "target": "3,703.95",
-          "targetNum": 3703.95,
-          "prevTarget": "3,505.53",
+          "target": "3,700.03",
+          "targetNum": 3700.03,
+          "prevTarget": "3,501.82",
           "action": "調升",
           "date": "2026年10月15日",
           "sourceType": "adr",
@@ -675,7 +675,7 @@
       "name": "華邦電",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 2,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Morgan Stanley 摩根士丹利",
@@ -708,7 +708,7 @@
       "name": "智邦",
       "source": "財經新聞快訊",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Morgan Stanley 摩根士丹利",
@@ -730,7 +730,7 @@
       "name": "技嘉",
       "source": "Investing.com 共識表",
       "brokerCount": 2,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Citi 花旗",
@@ -764,7 +764,7 @@
       "name": "瑞昱",
       "source": "Investing.com 共識表",
       "brokerCount": 3,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Macquarie 麥格理",
@@ -806,7 +806,7 @@
       "name": "廣達",
       "source": "Investing.com 共識表",
       "brokerCount": 4,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Goldman Sachs 高盛",
@@ -853,7 +853,7 @@
           "sourceType": "investing"
         }
       ],
-      "latestAlert": "目標調降：Goldman Sachs 高盛 (2026年11月17日) 目標價 280，較共識 388 低 28%",
+      "latestAlert": "目標調降：Goldman Sachs 高盛 (2026年11月17日) 目標價 280，較共識 382 低 27%",
       "latestAlertType": "down"
     },
     "2383": {
@@ -861,7 +861,7 @@
       "name": "台光電",
       "source": "財經新聞快訊",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Morgan Stanley 摩根士丹利",
@@ -883,7 +883,7 @@
       "name": "研華",
       "source": "財經新聞快訊",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Morgan Stanley 摩根士丹利",
@@ -905,7 +905,7 @@
       "name": "南亞科",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 3,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -951,7 +951,7 @@
       "name": "聯發科",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 7,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -1043,7 +1043,7 @@
       "name": "長榮",
       "source": "Investing.com 共識表",
       "brokerCount": 3,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -1087,7 +1087,7 @@
       "name": "欣興",
       "source": "Investing.com 共識表",
       "brokerCount": 4,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -1140,7 +1140,7 @@
       "name": "健鼎",
       "source": "Investing.com 共識表",
       "brokerCount": 2,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -1171,7 +1171,7 @@
       "name": "緯創",
       "source": "Investing.com 共識表",
       "brokerCount": 4,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Nomura 野村",
@@ -1226,7 +1226,7 @@
       "name": "創意",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 6,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Goldman Sachs 高盛",
@@ -1307,7 +1307,7 @@
       "name": "力旺",
       "source": "財經新聞快訊",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Morgan Stanley 摩根士丹利",
@@ -1331,7 +1331,7 @@
       "name": "健策",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 4,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Daiwa 大和",
@@ -1386,7 +1386,7 @@
       "name": "世芯-KY",
       "source": "財經新聞快訊",
       "brokerCount": 2,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Goldman Sachs 高盛",
@@ -1421,7 +1421,7 @@
       "name": "貿聯-KY",
       "source": "財經新聞快訊",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Morgan Stanley 摩根士丹利",
@@ -1443,7 +1443,7 @@
       "name": "日月光投控",
       "source": "財經新聞快訊",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Citi 花旗",
@@ -1465,7 +1465,7 @@
       "name": "和碩",
       "source": "Investing.com 共識表",
       "brokerCount": 4,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Goldman Sachs 高盛",
@@ -1520,7 +1520,7 @@
       "name": "力成",
       "source": "Investing.com 共識表",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "CLSA 里昂",
@@ -1540,7 +1540,7 @@
       "name": "台燿",
       "source": "Investing.com 共識表",
       "brokerCount": 3,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "UBS 瑞銀",
@@ -1584,7 +1584,7 @@
       "name": "啟碁",
       "source": "Investing.com 共識表",
       "brokerCount": 1,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Macquarie 麥格理",
@@ -1604,7 +1604,7 @@
       "name": "環球晶",
       "source": "Investing.com 共識表",
       "brokerCount": 3,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Citi 花旗",
@@ -1646,7 +1646,7 @@
       "name": "緯穎",
       "source": "財經新聞快訊 + Investing.com 共識表",
       "brokerCount": 5,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Goldman Sachs 高盛",
@@ -1706,7 +1706,7 @@
           "sourceType": "investing"
         }
       ],
-      "latestAlert": "目標調高：Goldman Sachs 高盛 (2026年11月16日) 目標價 4,000，較共識 2,559 高 56%",
+      "latestAlert": "目標調高：Goldman Sachs 高盛 (2026年11月16日) 目標價 4,000，較共識 2,544 高 57%",
       "latestAlertType": "up"
     },
     "8069": {
@@ -1714,7 +1714,7 @@
       "name": "元太",
       "source": "Investing.com 共識表",
       "brokerCount": 3,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "JPMorgan 摩根大通",
@@ -1754,10 +1754,23 @@
     "8299": {
       "code": "8299",
       "name": "群聯電子",
-      "source": "Investing.com 共識表",
-      "brokerCount": 2,
-      "updatedAt": "2026-12-19 14:31",
+      "source": "財經新聞快訊 + Investing.com 共識表",
+      "brokerCount": 3,
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
+        {
+          "firm": "Morgan Stanley 摩根士丹利",
+          "rating": "中立",
+          "target": "2,588.00",
+          "targetNum": 2588.0,
+          "prevTarget": "—",
+          "action": "重申",
+          "date": "2026年11月09日",
+          "sourceType": "news",
+          "sourceNote": "財經快訊 (TechNews 科技新報)",
+          "newsUrl": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPTzZsOGZhSmpBRzNUblpWRjdmZ05HVFRNdXFXSy1LbTVab3NEMmJfNnZpdmRCbE91elhwTEtkeFVPLTA1MWNVVEp3RzhkT3M1X0JERGZkajhXX2tEVGFaMW9GamxGallOWUlsNmtZMTB1UXhNRkFfU0NyZVlicmItVUdHazBsSGlHMzUtYmE3MElYR0hteFhhblRWaHNtYXlQOTBWaGV3QmhZUUdkMkF5bzdnaHVndw?oc=5",
+          "newsTitle": "群聯第三季毛利率因低價庫存耗盡而下滑，大摩維持中立給目標價 2,588 元"
+        },
         {
           "firm": "Macquarie 麥格理",
           "rating": "買入",
@@ -1787,7 +1800,7 @@
       "name": "蘋果 (Apple)",
       "source": "Yahoo 華爾街投行",
       "brokerCount": 12,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "China Renaissance",
@@ -1916,7 +1929,7 @@
       "name": "超微 (AMD)",
       "source": "Yahoo 華爾街投行",
       "brokerCount": 11,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "BofA Securities 美銀",
@@ -2035,7 +2048,7 @@
       "name": "博通 (Broadcom)",
       "source": "Yahoo 華爾街投行",
       "brokerCount": 11,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Rosenblatt",
@@ -2154,7 +2167,7 @@
       "name": "微軟 (Microsoft)",
       "source": "Yahoo 華爾街投行",
       "brokerCount": 11,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Bernstein 伯恩斯坦",
@@ -2273,7 +2286,7 @@
       "name": "英偉達 (NVIDIA)",
       "source": "Yahoo 華爾街投行",
       "brokerCount": 12,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Melius Research",
@@ -2402,7 +2415,7 @@
       "name": "特斯拉 (Tesla)",
       "source": "Yahoo 華爾街投行",
       "brokerCount": 12,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "GLJ Research",
@@ -2531,7 +2544,7 @@
       "name": "台積電 ADR (TSM)",
       "source": "Yahoo 華爾街投行",
       "brokerCount": 7,
-      "updatedAt": "2026-12-19 14:31",
+      "updatedAt": "2026-12-21 16:29",
       "ratings": [
         {
           "firm": "Bernstein 伯恩斯坦",
