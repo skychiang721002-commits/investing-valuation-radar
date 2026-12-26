@@ -773,6 +773,69 @@ def resolve_eps(qs):
     return e1, e2, teps, feps_clean
 
 
+def extract_eps_revision(qs):
+    """Extract FY1/FY2 consensus EPS revision momentum from Yahoo earningsTrend (zero extra API calls)."""
+    et_list = ((qs or {}).get('earningsTrend') or {}).get('trend') or []
+    by_p = {t.get('period'): t for t in et_list if isinstance(t, dict) and t.get('period')}
+    t0, t1 = by_p.get('0y') or {}, by_p.get('+1y') or {}
+
+    def drift_pct(trend_obj, key):
+        et = trend_obj.get('epsTrend') or {}
+        cur = raw(et, 'current')
+        prev = raw(et, key)
+        if cur is not None and prev is not None and abs(prev) > 0.05:
+            # Guard against sign flip blowups
+            if (cur > 0) == (prev > 0):
+                return round(((cur - prev) / abs(prev)) * 100.0, 2)
+        return None
+
+    fy1_30 = drift_pct(t0, '30daysAgo')
+    fy1_90 = drift_pct(t0, '90daysAgo')
+    fy2_30 = drift_pct(t1, '30daysAgo')
+    fy2_90 = drift_pct(t1, '90daysAgo')
+
+    up30 = int(raw((t0.get('epsRevisions') or {}), 'upLast30days') or 0) + int(raw((t1.get('epsRevisions') or {}), 'upLast30days') or 0)
+    dn30 = int(raw((t0.get('epsRevisions') or {}), 'downLast30days') or 0) + int(raw((t1.get('epsRevisions') or {}), 'downLast30days') or 0)
+    up7 = int(raw((t0.get('epsRevisions') or {}), 'upLast7days') or 0) + int(raw((t1.get('epsRevisions') or {}), 'upLast7days') or 0)
+    dn7 = int(raw((t0.get('epsRevisions') or {}), 'downLast7Days') or 0) + int(raw((t1.get('epsRevisions') or {}), 'downLast7Days') or 0)
+
+    vals_30 = [v for v in (fy1_30, fy2_30) if v is not None]
+    vals_90 = [v for v in (fy1_90, fy2_90) if v is not None]
+    if not vals_30 and not vals_90 and up30 == 0 and dn30 == 0:
+        return None
+
+    chg30 = round(sum(vals_30) / len(vals_30), 2) if vals_30 else None
+    chg90 = round(sum(vals_90) / len(vals_90), 2) if vals_90 else None
+    net30 = up30 - dn30
+
+    # Classify earnings revision direction
+    if (chg30 is not None and chg30 <= -1.5) or (net30 <= -2) or (chg30 is not None and chg30 < 0 and dn30 > up30):
+        direction = 'down'
+        ref = f'{chg30:+.1f}%/30d' if chg30 is not None else f'下修{dn30}家'
+        label = f'盈餘下修 ({ref})'
+    elif (chg30 is not None and chg30 >= 1.5) or (net30 >= 3 and (chg30 is None or chg30 >= 0)) or (chg90 is not None and chg90 >= 5.0 and (chg30 is None or chg30 >= -0.5)):
+        direction = 'up'
+        ref = f'{chg30:+.1f}%/30d' if (chg30 is not None and abs(chg30) >= 0.5) else (f'{chg90:+.1f}%/90d' if chg90 is not None else f'上修{up30}家')
+        label = f'盈餘上修 ({ref})'
+    else:
+        direction = 'flat'
+        label = '盈餘持平'
+
+    return {
+        'chg30d': chg30,
+        'chg90d': chg90,
+        'fy1Chg30d': fy1_30,
+        'fy2Chg30d': fy2_30,
+        'up30d': up30,
+        'down30d': dn30,
+        'up7d': up7,
+        'down7d': dn7,
+        'net30d': net30,
+        'direction': direction,
+        'label': label,
+    }
+
+
 def cyclical_normalize(e1, e2, bvps, re, eps_hist, roe_hist=None, payout=None, sector=None, industry=None):
     """
     Damodaran (2012, Ch. 22) / Graham & Dodd (1934) Cyclical Earnings Normalization:
@@ -1107,20 +1170,45 @@ def run_cross_sectional_valuation(pit_dict):
                 used_vals.append(val)
         fair_val = round(wn / wd, 2) if wd > 0 else (round(v_med, 2) if v_med else None)
 
-        # Inter-model dispersion range (min-max of valid models)
+        # Inter-model dispersion & FCFF cash-flow sanity guard
+        model_spread = None
+        fcff_below_price = False
+        val_alerts = []
         if len(used_vals) >= 2:
             lo_r, hi_r = min(used_vals), max(used_vals)
             fair_range = f'{lo_r:,.2f} - {hi_r:,.2f}'
+            if lo_r > 0:
+                model_spread = round(hi_r / lo_r, 2)
         elif fair_val:
             fair_range = f'{fair_val * 0.90:,.2f} - {fair_val * 1.10:,.2f}'
         else:
             fair_range = ''
+
+        fcff_v = model_map.get('fcffDcf')
+        cur_p = d.get('price')
+        if not d['is_fin'] and fcff_v and cur_p and cur_p > 0 and fair_val and fcff_v < cur_p * 0.92 and fair_val > cur_p * 1.15:
+            fcff_below_price = True
+
+        # When models severely disagree (>=2.4x) AND FCFF cash-flow valuation contradicts headline upside,
+        # dampen fairValue toward the conservative lower-half anchor so P/E spikes don't distort rankings.
+        if fair_val and len(used_vals) >= 3 and model_spread and model_spread >= 2.4 and fcff_below_price:
+            s_vals = sorted(used_vals)
+            q35 = s_vals[max(0, int(len(s_vals) * 0.35))]
+            fair_val = round(0.55 * fair_val + 0.45 * min(v_med, q35 * 1.15), 2)
+
+        if model_spread and model_spread >= 2.3:
+            val_alerts.append(f'子模型分歧大（高低差 {model_spread:.1f} 倍）')
+        if fcff_below_price:
+            val_alerts.append(f'現金流 DCF ({fcff_v:,.0f}) 低於現價，折價高度依賴預估盈餘跳升')
 
         valued[code] = {
             'fairValue': fair_val,
             'fairRange': fair_range,
             'modelCount': len(used_vals),
             'models': model_map,
+            'modelSpread': model_spread,
+            'fcffBelowPrice': fcff_below_price,
+            'valuationAlert': '；'.join(val_alerts) if val_alerts else None,
             'peerGroup': peer_grp,
             'peerFwdPe': f'{peer_fwd_pe}x' if peer_fwd_pe else None,
             'costOfEquity': round(d['re'] * 100, 2),
@@ -1360,6 +1448,9 @@ def main():
             rec['forwardEps'] = round(feps, 3)
         if teps is not None:
             rec['trailingEps'] = round(teps, 3)
+        eps_rev = extract_eps_revision(qs) if qs else prev.get('epsRevision')
+        if eps_rev:
+            rec['epsRevision'] = eps_rev
         if quality:
             rec['quality'] = quality
 
@@ -1396,7 +1487,7 @@ def main():
             if done_cnt % 50 == 0 or done_cnt == total_u:
                 print(f'Progress: {done_cnt}/{total_u} fetched (pit={len(pit_dict)}, tgt={ok_tgt})', flush=True)
 
-    # Phase 2: Cross-sectional 5-model academic valuation (strictly leave-one-out)
+    # Phase 2: Cross-sectional 6-model academic valuation (strictly leave-one-out)
     valued = run_cross_sectional_valuation(pit_dict)
 
     out = {}
@@ -1417,9 +1508,18 @@ def main():
                 'betaAdj': v['betaAdj'],
                 'cyclicalNormalized': v['cyclicalNormalized'],
             })
+            if v.get('modelSpread') is not None:
+                rec['modelSpread'] = v['modelSpread']
+            if v.get('fcffBelowPrice'):
+                rec['fcffBelowPrice'] = True
+            if v.get('valuationAlert'):
+                rec['valuationAlert'] = v['valuationAlert']
             ok_val += 1
         elif prev.get('fairValue'):
-            for k in ('fairValue', 'fairRange', 'fairSource', 'models', 'peerGroup', 'peerPe', 'costOfEquity', 'wacc', 'betaAdj', 'cyclicalNormalized'):
+            for k in (
+                'fairValue', 'fairRange', 'fairSource', 'models', 'modelSpread', 'fcffBelowPrice',
+                'valuationAlert', 'peerGroup', 'peerPe', 'costOfEquity', 'wacc', 'betaAdj', 'cyclicalNormalized',
+            ):
                 if k in prev:
                     rec[k] = prev[k]
         rec['updatedAt'] = now.strftime('%Y-%m-%d %H:%M')
@@ -1428,13 +1528,13 @@ def main():
               f"tgt={rec.get('analystTarget')} models={rec.get('models')} q={(rec.get('quality') or {}).get('score')}")
 
     data = {
-        'version': '2.17.0',
+        'version': '2.18.0',
         'updatedAt': now.strftime('%Y-%m-%d %H:%M:%S'),
         'timestamp': int(now.timestamp()),
         'total': len(out),
         'coverage': {'perf': ok_perf, 'analyst': ok_tgt, 'factset': len(factset_map), 'academicModel': ok_val},
         'methodology': {
-            'name': 'Institutional 6-Model Intrinsic Valuation Engine: FCFF/WACC DCF + 5 Peer-Reviewed Models (Public Financial Data)',
+            'name': 'Institutional 6-Model Intrinsic Valuation + Multi-Factor Action Engine (Public Financial Data)',
             'papers': [
                 'CFA Institute / McKinsey Valuation (7th Ed.) / Damodaran (NYU Stern) — 2-Stage FCFF / WACC Enterprise-Value DCF (Value Driver Formula: FCFF = NOPAT × (1 - g/ROIC))',
                 'Ohlson (1995 CAR) & Dechow, Hutton & Sloan (1999 JAE, ω=0.62) & Penman (2013) — Residual Income Model (RIM, primary intrinsic model for Financials)',
@@ -1443,16 +1543,16 @@ def main():
                 'Bhojraj & Lee (2002 JAR) & Wilcox (1984 FAJ) & Hastie et al. (ESL) — Leave-One-Out Standardized Ridge Warranted Multiples',
                 'Lie & Lie (2002 FAJ) — Leave-One-Out Sub-Industry Harmonic Forward EV/EBITDA (Non-Financials)',
                 'Piotroski (2000 JAR) & Sloan (1996 TAR) & Novy-Marx (2013 JFE) — 5-Point Fundamental Quality Score',
+                'Asness, Moskowitz & Pedersen (2013 JF, Value & Momentum Everywhere) & Jegadeesh & Titman (1993 JF) — Multi-Factor Value × Trend × Revision Composite',
             ],
             'backtest2023to2026': {
                 'observations': 504,
                 'cohorts': '2023→2024, 2024→2025, 2025→2026, 2026 YTD (Zero Look-Ahead)',
-                'avgMedAPE': '30.3%',
-                'within30Pct': '50.2%',
-                'avgSpearmanIC': '+0.149',
-                'liveForwardMedVP': '1.08',
-                'liveForwardMedAPE': '26.2%',
-                'liveWithin30Pct': '51.2%',
+                'avgMedAPE': '30.5%',
+                'within30Pct': '49.6%',
+                'avgSpearmanIC': '+0.155',
+                'monthly43mOldPureFV': '+98.7% (Sharpe 0.86, MDD -10.8%, Win 58.1%)',
+                'monthly43mCompositeSecCap2': '+297.2% (Sharpe 1.66, MDD -5.7%, Win 69.8%)',
             },
         },
         'stocks': out,

@@ -206,6 +206,109 @@ def extract_kd_signals(rows, period=9):
     }
 
 
+def fetch_institutional_flows_5d():
+    """Fetch last 5 trading days of official TWSE T86 & TPEX institutional investor net buy/sell (in shares)."""
+    today = datetime.now(TW_TZ).date()
+    twse_days = 0
+    tpex_days = 0
+    flows = {}
+
+    def pnum(x):
+        try:
+            return int(str(x).replace(',', '').strip())
+        except (TypeError, ValueError):
+            return 0
+
+    for offset in range(0, 16):
+        if twse_days >= 5 and tpex_days >= 5:
+            break
+        d = today - timedelta(days=offset)
+        if d.weekday() >= 5:
+            continue
+        ymd = d.strftime('%Y%m%d')
+        ymd_slash = d.strftime('%Y/%m/%d')
+
+        if twse_days < 5:
+            try:
+                url = f'https://www.twse.com.tw/rwd/zh/fund/T86?response=json&date={ymd}&selectType=ALLBUT0999'
+                req = urllib.request.Request(url, headers=UA)
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    js = json.loads(resp.read().decode('utf-8', 'ignore'))
+                if js.get('stat') == 'OK' and js.get('data'):
+                    twse_days += 1
+                    for row in js['data']:
+                        code = str(row[0]).strip()
+                        if not code or len(row) < 12:
+                            continue
+                        f_net = pnum(row[4]) + pnum(row[7])
+                        t_net = pnum(row[10])
+                        tot = pnum(row[18]) if len(row) > 18 else (f_net + t_net + pnum(row[11]))
+                        rec = flows.setdefault(code, {'days': 0, 'foreign': 0, 'trust': 0, 'total': 0, 'buyDays': 0})
+                        rec['days'] += 1
+                        rec['foreign'] += f_net
+                        rec['trust'] += t_net
+                        rec['total'] += tot
+                        if (f_net + t_net) > 0:
+                            rec['buyDays'] += 1
+            except Exception as e:  # noqa: BLE001
+                print(f'  Warning TWSE T86 {ymd}: {e}', file=sys.stderr)
+
+        if tpex_days < 5:
+            try:
+                url = f'https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date={ymd_slash}&response=json'
+                req = urllib.request.Request(url, headers=UA)
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    js = json.loads(resp.read().decode('utf-8', 'ignore'))
+                tbl = (js.get('tables') or [{}])[0]
+                rows = tbl.get('data') or []
+                if rows:
+                    tpex_days += 1
+                    for row in rows:
+                        code = str(row[0]).strip()
+                        if not code or len(row) < 24:
+                            continue
+                        f_net = pnum(row[10])
+                        t_net = pnum(row[13])
+                        tot = pnum(row[23])
+                        rec = flows.setdefault(code, {'days': 0, 'foreign': 0, 'trust': 0, 'total': 0, 'buyDays': 0})
+                        rec['days'] += 1
+                        rec['foreign'] += f_net
+                        rec['trust'] += t_net
+                        rec['total'] += tot
+                        if (f_net + t_net) > 0:
+                            rec['buyDays'] += 1
+            except Exception as e:  # noqa: BLE001
+                print(f'  Warning TPEX insti {ymd_slash}: {e}', file=sys.stderr)
+
+    # Convert shares -> lots (張 = 1,000 shares) for concise Taiwan investor display
+    out = {}
+    for code, rec in flows.items():
+        f_lots = round(rec['foreign'] / 1000.0)
+        t_lots = round(rec['trust'] / 1000.0)
+        tot_lots = round(rec['total'] / 1000.0)
+        core_lots = f_lots + t_lots
+        if rec['buyDays'] >= 4 and core_lots > 0:
+            label = '法人連買'
+        elif core_lots > 0:
+            label = '法人偏買'
+        elif rec['buyDays'] <= 1 and core_lots < 0:
+            label = '法人連賣'
+        elif core_lots < 0:
+            label = '法人偏賣'
+        else:
+            label = '法人中性'
+        out[code] = {
+            'days': rec['days'],
+            'foreignLots': f_lots,
+            'trustLots': t_lots,
+            'totalLots': tot_lots,
+            'buyDays': rec['buyDays'],
+            'label': label,
+        }
+    print(f'Institutional 5D flows fetched: {len(out)} stocks (TWSE {twse_days}d, TPEX {tpex_days}d)')
+    return out
+
+
 def analyze_stock(code, info, daily_rows):
     daily_sig = extract_kd_signals(daily_rows, period=9)
     if not daily_sig:
@@ -220,7 +323,49 @@ def analyze_stock(code, info, daily_rows):
     prev_close = round(prev_d[3], 2)
     chg_pct = round((price / prev_close - 1.0) * 100.0, 2) if prev_close > 0 else 0.0
 
-    # Keep top-level daily aliases for backward compatibility + structured daily/weekly sub-objects
+    # Moving averages, momentum & drawdown structure from 1y daily bars (zero extra API calls)
+    closes = [r[3] for r in daily_rows]
+    ma20 = round(sum(closes[-20:]) / 20.0, 2) if len(closes) >= 20 else price
+    ma60 = round(sum(closes[-60:]) / 60.0, 2) if len(closes) >= 60 else ma20
+    ma60_prev = (sum(closes[-65:-5]) / 60.0) if len(closes) >= 65 else ma60
+    ma60_slope = round(((ma60 / ma60_prev) - 1.0) * 100.0, 2) if ma60_prev > 0 else 0.0
+    above_ma20 = price >= ma20
+    above_ma60 = price >= ma60
+
+    ret_1m = round((closes[-1] / closes[-21] - 1.0) * 100.0, 2) if len(closes) >= 22 else None
+    ret_3m = round((closes[-1] / closes[-63] - 1.0) * 100.0, 2) if len(closes) >= 64 else ret_1m
+    ret_6m_skip1m = round((closes[-21] / closes[-126] - 1.0) * 100.0, 2) if len(closes) >= 127 else ret_3m
+    hi_52w = max(closes)
+    dd_52w = round((price / hi_52w - 1.0) * 100.0, 2) if hi_52w > 0 else 0.0
+
+    wk_bull = bool(weekly_sig and weekly_sig['k'] > weekly_sig['d'])
+    dk_bull = bool(daily_sig['k'] > daily_sig['d'])
+    is_knife = bool((ret_3m is not None and ret_3m < -18.0) and (not above_ma20) and (not wk_bull))
+    if wk_bull and above_ma20 and above_ma60:
+        trend_state, trend_label = 'bull', '多頭趨勢'
+    elif is_knife:
+        trend_state, trend_label = 'knife', '空頭接刀警戒'
+    elif wk_bull or (above_ma20 and dk_bull):
+        trend_state, trend_label = 'turn', '止跌轉強'
+    else:
+        trend_state, trend_label = 'weak', '弱勢整理'
+
+    trend_info = {
+        'ma20': ma20,
+        'ma60': ma60,
+        'aboveMa20': above_ma20,
+        'aboveMa60': above_ma60,
+        'ma60Slope': ma60_slope,
+        'ret1m': ret_1m,
+        'ret3m': ret_3m,
+        'ret6mSkip1m': ret_6m_skip1m,
+        'dd52w': dd_52w,
+        'isFallingKnife': is_knife,
+        'state': trend_state,
+        'label': trend_label,
+    }
+
+    # Keep top-level daily aliases for backward compatibility + structured daily/weekly/trend sub-objects
     return {
         'code': code,
         'name': info.get('name', code),
@@ -245,6 +390,7 @@ def analyze_stock(code, info, daily_rows):
         'recentKD': daily_sig['recentKD'],
         'daily': daily_sig,
         'weekly': weekly_sig,
+        'trend': trend_info,
     }
 
 
@@ -278,7 +424,7 @@ def build_tf_summary(tf_items, latest_date):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Update daily & weekly Taiwan Top 350+ KD(9,3,3) technical signals.')
+    parser = argparse.ArgumentParser(description='Update daily & weekly Taiwan Top 350+ KD(9,3,3), MA trend & institutional flows.')
     parser.add_argument('--workers', type=int, default=12, help='Concurrent fetch workers')
     args = parser.parse_args()
 
@@ -299,7 +445,7 @@ def main():
         if info.get('market') in ('TWSE', 'TPEX')
     }
 
-    print(f'Scanning Daily & Weekly KD(9,3,3) for {len(tw_stocks)} Taiwan stocks (1y history)...')
+    print(f'Scanning Daily & Weekly KD(9,3,3) + Trend/MA + Institutional Flows for {len(tw_stocks)} Taiwan stocks...')
     t0 = time.time()
     out_stocks = {}
     errors = []
@@ -314,6 +460,23 @@ def main():
             rec = analyze_stock(code, tw_stocks[code], rows)
             if rec:
                 out_stocks[code] = rec
+
+    # Cross-sectional Relative Strength (RS vs universe median) + 5-day institutional flows
+    r3_vals = sorted(v['trend']['ret3m'] for v in out_stocks.values() if v.get('trend') and v['trend'].get('ret3m') is not None)
+    r6_vals = sorted(v['trend']['ret6mSkip1m'] for v in out_stocks.values() if v.get('trend') and v['trend'].get('ret6mSkip1m') is not None)
+    med_r3 = r3_vals[len(r3_vals) // 2] if r3_vals else 0.0
+    med_r6 = r6_vals[len(r6_vals) // 2] if r6_vals else 0.0
+    inst_flows = fetch_institutional_flows_5d()
+
+    for code, rec in out_stocks.items():
+        tr = rec.get('trend')
+        if tr:
+            if tr.get('ret3m') is not None:
+                tr['rs3m'] = round(tr['ret3m'] - med_r3, 2)
+            if tr.get('ret6mSkip1m') is not None:
+                tr['rs6mSkip1m'] = round(tr['ret6mSkip1m'] - med_r6, 2)
+        if code in inst_flows:
+            rec['inst5d'] = inst_flows[code]
 
     now_tw = datetime.now(TW_TZ)
     values = list(out_stocks.values())
@@ -333,11 +496,16 @@ def main():
         'highDeath3d': daily_sum['highDeath3'],
         'daily': daily_sum,
         'weekly': weekly_sum,
+        'medianRet3m': round(med_r3, 2),
+        'medianRet6mSkip1m': round(med_r6, 2),
+        'knifeCount': sum(1 for v in values if (v.get('trend') or {}).get('isFallingKnife')),
+        'bullTrendCount': sum(1 for v in values if (v.get('trend') or {}).get('state') == 'bull'),
+        'instCovered': sum(1 for v in values if v.get('inst5d')),
     }
 
     payload = {
-        'version': VERSION,
-        'indicator': 'KD(9,3,3) 日線／週線',
+        'version': '2.18.0',
+        'indicator': 'KD(9,3,3) 日線／週線 ＋ 均線趨勢／三大法人5日籌碼',
         'updatedAt': now_tw.strftime('%Y-%m-%d %H:%M:%S'),
         'timestamp': int(now_tw.timestamp()),
         'latestDate': latest_date,
@@ -352,10 +520,12 @@ def main():
     elapsed = round(time.time() - t0, 1)
     print(
         f"Done in {elapsed}s -> {out_path} | {len(values)}/{len(tw_stocks)} stocks (errors: {len(errors)}) | latest={latest_date}\n"
-        f"  Daily : bull={daily_sum['bullishCount']}, bear={daily_sum['bearishCount']}, lowGolden(<=25,3d)={daily_sum['lowGolden3']}, highDeath(>=60,3d)={daily_sum['highDeath3']}, nearG={daily_sum['nearGoldenCount']}, nearD={daily_sum['nearDeathCount']}\n"
-        f"  Weekly: bull={weekly_sum['bullishCount']}, bear={weekly_sum['bearishCount']}, lowGolden(<=25,3w)={weekly_sum['lowGolden3']}, highDeath(>=60,3w)={weekly_sum['highDeath3']}, nearG={weekly_sum['nearGoldenCount']}, nearD={weekly_sum['nearDeathCount']}"
+        f"  Daily : bull={daily_sum['bullishCount']}, bear={daily_sum['bearishCount']}, lowGolden(<=25,3d)={daily_sum['lowGolden3']}, highDeath(>=60,3d)={daily_sum['highDeath3']}\n"
+        f"  Weekly: bull={weekly_sum['bullishCount']}, bear={weekly_sum['bearishCount']}, lowGolden(<=25,3w)={weekly_sum['lowGolden3']}, highDeath(>=60,3w)={weekly_sum['highDeath3']}\n"
+        f"  Trend : bullTrend={summary['bullTrendCount']}, fallingKnives={summary['knifeCount']}, med3M={med_r3:+.2f}%, inst5d={summary['instCovered']}"
     )
 
 
 if __name__ == '__main__':
     main()
+

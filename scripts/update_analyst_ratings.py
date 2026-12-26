@@ -836,6 +836,42 @@ def compute_latest_alert(ratings, consensus_target, now_tw):
     return None, None
 
 
+def compute_recency_target(ratings, consensus_target, now_dt, half_life_days=45.0):
+    """Compute exponentially time-decayed broker target (45-day half-life) so stale old reports cannot mask recent cuts."""
+    if not ratings:
+        return None, 0, None
+    w_sum = 0.0
+    t_sum = 0.0
+    cnt = 0
+    today = now_dt.date()
+    for r in ratings:
+        t_num = r.get('targetNum')
+        if not t_num or t_num <= 0:
+            try:
+                t_num = float(str(r.get('target') or '').replace(',', '').strip())
+            except (TypeError, ValueError):
+                continue
+        if not t_num or t_num <= 0:
+            continue
+        iso_d = date_to_iso(r.get('date'))
+        age = 90.0
+        if iso_d and len(iso_d) >= 10:
+            try:
+                dt = datetime.strptime(iso_d[:10], '%Y-%m-%d').date()
+                age = max(0.0, float((today - dt).days))
+            except ValueError:
+                pass
+        w = 0.5 ** (age / half_life_days)
+        w_sum += w
+        t_sum += w * t_num
+        cnt += 1
+    if w_sum <= 0 or cnt == 0:
+        return None, 0, None
+    rec_t = round(t_sum / w_sum, 2)
+    stale_pct = round(((rec_t - consensus_target) / consensus_target) * 100.0, 1) if (consensus_target and consensus_target > 0) else None
+    return rec_t, cnt, stale_pct
+
+
 def summarize_sources(ratings):
     labels = []
     types = {r.get('sourceType') for r in ratings}
@@ -1013,7 +1049,12 @@ def main():
             all_firms.add(r['firm'])
         info = stocks.get(code) or {}
         name = info.get('name') or prev_entry.get('name') or code
-        alert_type, alert = compute_latest_alert(merged_rows, consensus_map.get(code), now)
+        cons_tgt = consensus_map.get(code)
+        alert_type, alert = compute_latest_alert(merged_rows, cons_tgt, now)
+        rec_tgt, rec_cnt, stale_pct = compute_recency_target(merged_rows, cons_tgt, now)
+        if not alert and stale_pct is not None and stale_pct <= -15.0 and rec_cnt >= 2:
+            alert_type = 'down'
+            alert = f'目標調降：近期報告時間加權目標價 {rec_tgt:,.0f}，較舊共識低 {abs(stale_pct):.0f}%（留意過期報告高估）'
         entry = {
             'code': code,
             'name': name,
@@ -1022,13 +1063,18 @@ def main():
             'updatedAt': now.strftime('%Y-%m-%d %H:%M'),
             'ratings': merged_rows,
         }
+        if rec_tgt:
+            entry['recencyTarget'] = rec_tgt
+            entry['recencyCount'] = rec_cnt
+        if stale_pct is not None:
+            entry['staleConsensusPct'] = stale_pct
         if alert:
             entry['latestAlert'] = alert
             entry['latestAlertType'] = alert_type
         out_stocks[code] = entry
 
     payload = {
-        'version': '2.17.0',
+        'version': '2.18.0',
         'updatedAt': now.strftime('%Y-%m-%d %H:%M:%S'),
         'timestamp': int(now.timestamp()),
         'total': len(out_stocks),

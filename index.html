@@ -468,8 +468,11 @@
           </div>
 
           <!-- Ranking Mode Switcher (Read-Only Modes) -->
-          <div class="grid grid-cols-3 sm:inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-800 gap-1 shrink-0">
-            <button id="btnLbFairValue" onclick="setLeaderboardMode('fairValue')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          <div class="grid grid-cols-2 sm:inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-800 gap-1 shrink-0">
+            <button id="btnLbComposite" onclick="setLeaderboardMode('composite')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-violet-500/25 text-violet-200 border border-violet-500/45 shadow-sm">
+              <span>🚀 實戰綜合</span>
+            </button>
+            <button id="btnLbFairValue" onclick="setLeaderboardMode('fairValue')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200">
               <span>💎 模型折價</span>
             </button>
             <button id="btnLbAnalyst" onclick="setLeaderboardMode('analyst')" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200">
@@ -499,12 +502,31 @@
               class="flex-1 sm:flex-none bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-cyan-400"
             >
               <option value="default">排序：預設榜單</option>
+              <option value="actionScore">實戰評分 (高→低)</option>
               <option value="upside">潛在空間 (高→低)</option>
               <option value="perf.d1">當日漲幅 (高→低)</option>
               <option value="marketCap">市值規模 (大→小)</option>
               <option value="price">最新股價 (高→低)</option>
               <option value="pe">本益比 P/E (低→高)</option>
             </select>
+            <button
+              id="toggleLbAntiKnifeBtn"
+              onclick="toggleLeaderboardAntiKnife()"
+              class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold"
+              title="自動濾除週線空頭且跌破月線重挫的接刀股"
+            >
+              <i class="fa-solid fa-shield-halved"></i>
+              <span id="toggleLbAntiKnifeBtnText">避接刀：開</span>
+            </button>
+            <button
+              id="toggleLbSectorCapBtn"
+              onclick="toggleLeaderboardSectorCap()"
+              class="px-2.5 py-1.5 rounded-lg bg-violet-500/20 text-violet-200 border border-violet-500/40 hover:bg-violet-500/30 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold"
+              title="單一細分產業每10名最多入選2檔，避免重壓同一修正族群"
+            >
+              <i class="fa-solid fa-layer-group"></i>
+              <span id="toggleLbSectorCapBtnText">產業分散 ≤2</span>
+            </button>
             <button
               id="toggleLbDiscountOnlyBtn"
               onclick="toggleLeaderboardDiscountOnly()"
@@ -514,6 +536,15 @@
               <span id="toggleLbDiscountOnlyBtnText">估值：全部</span>
             </button>
           </div>
+        </div>
+        <div id="lbCompositeBanner" class="rounded-xl px-3 py-2 bg-violet-950/35 border border-violet-500/25 text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-violet-300 font-bold">🚀 實戰綜合模型 (0–100)</span>
+            <span class="text-slate-400">結合 <strong>估值折價(上限截斷+模型分歧防呆)</strong> × <strong>週/日KD與20/60MA趨勢</strong> × <strong>EPS修正與法人5日籌碼</strong> × <strong>會計品質</strong></span>
+          </div>
+          <span class="font-mono text-[10px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">
+            43M月頻回測 +297% (Sharpe 1.66・MDD -5.7%) vs 純折價 +99%
+          </span>
         </div>
         <p id="lbMainDesc" class="hidden"></p>
       </div>
@@ -4759,6 +4790,12 @@ const STOCK_PERF_PRESETS = {
       }
       if (f.models) target.models = f.models;
       if (f.quality) target.quality = f.quality;
+      if (f.epsRevision) target.epsRevision = f.epsRevision;
+      if (f.modelSpread !== undefined) target.modelSpread = f.modelSpread;
+      if (f.fcffBelowPrice !== undefined) target.fcffBelowPrice = f.fcffBelowPrice;
+      if (f.valuationAlert !== undefined) target.valuationAlert = f.valuationAlert;
+      if (f.sector) target.sector = f.sector;
+      if (f.industry) target.industry = f.industry;
       if (f.peerGroup) target.peerGroup = f.peerGroup;
       if (f.peerPe) target.peerPe = f.peerPe;
       if (f.costOfEquity) target.costOfEquity = f.costOfEquity;
@@ -4887,6 +4924,7 @@ const STOCK_PERF_PRESETS = {
         };
         updateHomeKdSummary();
         if (typeof updateHomeSectorSummary === 'function') updateHomeSectorSummary();
+        if (typeof currentLayout !== 'undefined' && currentLayout === 'leaderboard') renderLeaderboard();
         if (typeof currentLayout !== 'undefined' && currentLayout === 'kd') renderKdRadar();
         if (typeof currentLayout !== 'undefined' && currentLayout === 'sector' && typeof renderSectorRadar === 'function') renderSectorRadar();
         if (typeof currentLayout !== 'undefined' && currentLayout === 'detail') renderRightDetailPanel();
@@ -6614,6 +6652,172 @@ const STOCK_PERF_PRESETS = {
     }
 
     /*************************************************************************
+     * 5.9 ACTIONABLE MULTI-FACTOR COMPOSITE ENGINE (Value × Trend × Revision × Flow × Quality)
+     *************************************************************************/
+    function computeActionScore(s) {
+      if (!s) return null;
+      const fEntry = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[s.code]) || {};
+      const tEntry = (typeof technicalsStockMap !== 'undefined' && technicalsStockMap[s.code]) || null;
+      const rEntry = (typeof analystRatingsStockMap !== 'undefined' && analystRatingsStockMap[s.code]) || null;
+      const price = Number(s.price) || (fEntry.perf && fEntry.perf.basePrice) || 0;
+      const fv = Number(s.fairValue) || Number(fEntry.fairValue) || 0;
+      if (price <= 0 || fv <= 0) return null;
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const rawUp = ((fv - price) / price) * 100.0;
+      const models = s.models || fEntry.models || {};
+      const mVals = Object.values(models).filter(v => typeof v === 'number' && v > 0);
+      const mSpread = s.modelSpread || fEntry.modelSpread || (mVals.length >= 2 ? (Math.max(...mVals) / Math.min(...mVals)) : null);
+      const isFin = (s.sector || fEntry.sector) === 'Financial Services';
+      const fcff = typeof models.fcffDcf === 'number' ? models.fcffDcf : null;
+      const fcffBad = Boolean(s.fcffBelowPrice || fEntry.fcffBelowPrice || (!isFin && fcff && fcff < price * 0.92 && rawUp > 15));
+
+      // 1. Value Safety (0-35): cap upside at +50% so crashing knives don't dominate
+      const cappedUp = clamp(rawUp, -25, 50);
+      let valScore = ((cappedUp + 25) / 75) * 35.0;
+      if (mSpread && mSpread > 2.2) valScore -= Math.min(8.0, (mSpread - 2.2) * 4.0);
+      if (fcffBad) valScore -= 6.0;
+      valScore = clamp(valScore, 0, 35);
+
+      // 2. Trend & Timing (0-40): Weekly KD + Daily KD + 20MA/60MA + RS(3M & 6M-1M)
+      let trendScore = 18.0; // neutral fallback if technicals not loaded yet
+      let isKnife = false;
+      let wkBull = null, dkBull = null, aboveMa20 = null, aboveMa60 = null;
+      let trendLabel = '—';
+      let rs3m = null, dd52w = null;
+      if (tEntry) {
+        trendScore = 0.0;
+        const wk = tEntry.weekly && typeof tEntry.weekly.k === 'number' ? tEntry.weekly.k : null;
+        const wd = tEntry.weekly && typeof tEntry.weekly.d === 'number' ? tEntry.weekly.d : null;
+        const dk = typeof tEntry.k === 'number' ? tEntry.k : null;
+        const dd = typeof tEntry.d === 'number' ? tEntry.d : null;
+        const tr = tEntry.trend || {};
+        wkBull = (wk !== null && wd !== null) ? (wk > wd) : null;
+        dkBull = (dk !== null && dd !== null) ? (dk > dd) : null;
+        aboveMa20 = typeof tr.ma20 === 'number' && tr.ma20 > 0 ? (price >= tr.ma20) : (tr.aboveMa20 ?? null);
+        aboveMa60 = typeof tr.ma60 === 'number' && tr.ma60 > 0 ? (price >= tr.ma60) : (tr.aboveMa60 ?? null);
+        const ma60Slope = typeof tr.ma60Slope === 'number' ? tr.ma60Slope : 0;
+        const ret3m = typeof tr.ret3m === 'number' ? tr.ret3m : (s.perfBase && typeof s.perfBase.q1 === 'number' ? s.perfBase.q1 : 0);
+        rs3m = typeof tr.rs3m === 'number' ? tr.rs3m : null;
+        const rs6m = typeof tr.rs6mSkip1m === 'number' ? tr.rs6mSkip1m : null;
+        dd52w = typeof tr.dd52w === 'number' ? tr.dd52w : null;
+
+        if (wkBull === true) {
+          trendScore += 11.0;
+          if (tEntry.weekly && tEntry.weekly.goldenCross && wk <= 55) trendScore += 3.0;
+        } else if (wkBull === false && wk !== null && wk < 25) {
+          trendScore -= 6.0;
+        }
+        if (dkBull === true) trendScore += 5.0;
+        if (aboveMa20 === true) trendScore += 7.0;
+        if (aboveMa60 === true) trendScore += 6.0;
+        if (ma60Slope > 0) trendScore += 4.0;
+        else if (ma60Slope < -3.0) trendScore -= 4.0;
+
+        if (rs3m !== null) {
+          if (rs3m > 0) trendScore += Math.min(6.0, rs3m * 0.30);
+          else if (rs3m < -15) trendScore -= Math.min(8.0, (-rs3m - 15) * 0.35);
+        }
+        if (rs6m !== null) {
+          trendScore += clamp(rs6m * 0.14, -4.0, 4.0);
+        }
+
+        isKnife = Boolean(tr.isFallingKnife || (ret3m < -18 && aboveMa20 === false && wkBull === false));
+        if (isKnife) trendScore -= 12.0;
+
+        if (tr.label) trendLabel = tr.label;
+        else if (wkBull && aboveMa20 && aboveMa60) trendLabel = '多頭趨勢';
+        else if (isKnife) trendLabel = '空頭接刀警戒';
+        else if (wkBull || (aboveMa20 && dkBull)) trendLabel = '止跌轉強';
+        else trendLabel = '弱勢整理';
+      } else {
+        const q1 = s.perfBase && typeof s.perfBase.q1 === 'number' ? s.perfBase.q1 : (fEntry.perf && fEntry.perf.q1);
+        if (typeof q1 === 'number' && q1 < -25) {
+          isKnife = true;
+          trendScore = 6.0;
+          trendLabel = '空頭接刀警戒';
+        }
+      }
+      trendScore = clamp(trendScore, 0, 40);
+
+      // 3. Revision & Institutional Flow (0-15): EPS Revision + 5D Inst Flow + Recency Broker Alert
+      let revFlow = 7.5; // neutral midpoint
+      const epsRev = s.epsRevision || fEntry.epsRevision || null;
+      if (epsRev) {
+        if (epsRev.direction === 'up') revFlow += 4.5;
+        else if (epsRev.direction === 'down') revFlow -= 5.0;
+      }
+      const inst5d = (tEntry && tEntry.inst5d) || null;
+      if (inst5d) {
+        if (inst5d.label === '法人連買') revFlow += 4.0;
+        else if (inst5d.label === '法人偏買') revFlow += 2.0;
+        else if (inst5d.label === '法人連賣') revFlow -= 4.0;
+        else if (inst5d.label === '法人偏賣') revFlow -= 1.8;
+      }
+      const alertType = s.analystRatingsAlertType || (rEntry && rEntry.latestAlertType) || '';
+      const stalePct = rEntry && typeof rEntry.staleConsensusPct === 'number' ? rEntry.staleConsensusPct : null;
+      const brokerDown = alertType === 'down' || (stalePct !== null && stalePct <= -15);
+      const brokerUp = alertType === 'up';
+      if (brokerDown) revFlow -= 4.0;
+      else if (brokerUp) revFlow += 2.5;
+      revFlow = clamp(revFlow, 0, 15);
+
+      // 4. Fundamental Quality & Drawdown Floor (0-10)
+      const qObj = s.quality || fEntry.quality || null;
+      const qPts = qObj && typeof qObj.score === 'number' ? qObj.score : 3;
+      let qualScore = (qPts / 5.0) * 8.0;
+      if (dd52w !== null) {
+        if (dd52w > -20) qualScore += 2.0;
+        else if (dd52w < -35) qualScore -= 2.5;
+      }
+      qualScore = clamp(qualScore, 0, 10);
+
+      const total = Math.round(clamp(valScore + trendScore + revFlow + qualScore, 0, 100));
+      const tags = [];
+      const warnings = [];
+      if (isKnife) warnings.push('⚠️接刀');
+      if (epsRev && epsRev.direction === 'down') warnings.push('📉盈餘下修');
+      if (brokerDown) warnings.push('⚠️外資下修');
+      if (fcffBad) warnings.push('⚠️DCF低於現價');
+      else if (mSpread && mSpread >= 2.3) warnings.push(`⚠️分歧${mSpread.toFixed(1)}x`);
+
+      if (!isKnife) {
+        if (wkBull && aboveMa20) tags.push('週多站月線');
+        else if (wkBull) tags.push('週KD多');
+        else if (aboveMa20) tags.push('站月線');
+      }
+      if (epsRev && epsRev.direction === 'up') tags.push('盈餘上修');
+      if (inst5d && (inst5d.label === '法人連買' || inst5d.label === '法人偏買')) tags.push(inst5d.label);
+      else if (inst5d && inst5d.label === '法人連賣') warnings.push('法人連賣');
+
+      return {
+        total,
+        val: Math.round(valScore),
+        trend: Math.round(trendScore),
+        revFlow: Math.round(revFlow),
+        qual: Math.round(qualScore),
+        rawUp,
+        isKnife,
+        mSpread,
+        fcffBad,
+        brokerDown,
+        epsRev,
+        inst5d,
+        trendLabel,
+        wkBull,
+        dkBull,
+        aboveMa20,
+        aboveMa60,
+        rs3m,
+        dd52w,
+        recencyTarget: rEntry && rEntry.recencyTarget ? rEntry.recencyTarget : null,
+        staleConsensusPct: stalePct,
+        tags,
+        warnings,
+      };
+    }
+
+    /*************************************************************************
      * 6. RENDERING: 10-SQUARE STOCK TILES (WATCHLIST & TOP 100) + DETAIL VIEW
      *************************************************************************/
     function buildStockSquareTileHtml(s, opts = {}) {
@@ -6625,6 +6829,7 @@ const STOCK_PERF_PRESETS = {
       const d1Pct = (s.price > 0 && s.prevClose > 0) ? ((s.price - s.prevClose) / s.prevClose * 100) : null;
       const d1Color = d1Pct === null ? 'text-slate-400' : (d1Pct > 0 ? 'text-rose-400' : (d1Pct < 0 ? 'text-emerald-400' : 'text-slate-400'));
       const d1Str = d1Pct !== null ? `${d1Pct > 0 ? '+' : ''}${d1Pct.toFixed(1)}%` : '';
+      const act = s._action || computeActionScore(s);
 
       let rankHtml = '';
       if (rank !== null) {
@@ -6634,13 +6839,45 @@ const STOCK_PERF_PRESETS = {
         else rankHtml = `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-amber-300/90 border border-slate-700 text-[10px] font-mono font-bold shrink-0">#${rank}</span>`;
       }
 
+      let scoreBadgeHtml = '';
+      if (act && !editable) {
+        const scCls = act.isKnife
+          ? 'bg-rose-500/20 text-rose-300 border-rose-500/45'
+          : (act.total >= 72
+              ? 'bg-violet-500/25 text-violet-200 border-violet-400/50'
+              : (act.total >= 55
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                  : 'bg-slate-800 text-slate-300 border-slate-700'));
+        scoreBadgeHtml = `<span class="px-1.5 py-0.5 rounded-md border text-[10px] font-mono font-bold shrink-0 ${scCls}" title="實戰綜合評分 ${act.total}/100（估值 ${act.val}/35・趨勢 ${act.trend}/40・修正籌碼 ${act.revFlow}/15・品質 ${act.qual}/10）">${act.total}分</span>`;
+      }
+
+      // Concise 1-line signal strip (risk warning takes visual precedence over positive tags)
+      let signalStripHtml = '';
+      if (act) {
+        if (act.warnings.length > 0) {
+          signalStripHtml = `<div class="text-[9px] leading-tight text-rose-300/95 truncate mt-0.5 font-medium">${act.warnings.slice(0, 2).join('・')}</div>`;
+        } else if (act.tags.length > 0) {
+          signalStripHtml = `<div class="text-[9px] leading-tight text-emerald-300/90 truncate mt-0.5 font-medium">✦ ${act.tags.slice(0, 2).join('・')}</div>`;
+        }
+      }
+
+      const fEntryTop = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[s.code]) || null;
+      const valWarnMsg = s.valuationAlert || (fEntryTop && fEntryTop.valuationAlert) || '';
+      const fvBoxCls = (act && act.fcffBad)
+        ? 'bg-amber-950/30 border-amber-500/40'
+        : 'bg-emerald-950/25 border-emerald-500/20';
+      const fvLblCls = (act && act.fcffBad) ? 'text-amber-300 font-semibold' : 'text-emerald-300/90';
+      const fvLblHtml = (act && act.fcffBad)
+        ? '模型分歧'
+        : '<span class="sm:hidden">模型</span><span class="hidden sm:inline">模型參考</span>';
+
       const readOnlyFlag = !editable;
       return `
         <div
           onclick="openStockDetail('${s.code}', '${fromView}', ${readOnlyFlag})"
-          class="aspect-square rounded-2xl p-2.5 sm:p-3 bg-slate-900/85 hover:bg-slate-800/80 border border-slate-800 hover:border-cyan-500/50 active:scale-[0.98] transition flex flex-col justify-between cursor-pointer relative overflow-hidden shadow-md"
+          class="aspect-square rounded-2xl p-2.5 sm:p-3 bg-slate-900/85 hover:bg-slate-800/80 border ${act && act.isKnife ? 'border-rose-500/40' : 'border-slate-800'} hover:border-cyan-500/50 active:scale-[0.98] transition flex flex-col justify-between cursor-pointer relative overflow-hidden shadow-md"
         >
-          <!-- Top: Code + Name + Delete/Rank -->
+          <!-- Top: Code + Name + Delete/Rank/Score -->
           <div class="flex items-start justify-between gap-1 min-w-0">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1 min-w-0">
@@ -6649,6 +6886,7 @@ const STOCK_PERF_PRESETS = {
                 ${isLoading ? '<i class="fa-solid fa-circle-notch fa-spin text-[10px] text-cyan-400 shrink-0"></i>' : ''}
               </div>
               <div class="font-bold text-xs sm:text-sm text-white truncate mt-0.5">${s.name || s.code}</div>
+              ${signalStripHtml}
             </div>
             ${editable ? `
               <button
@@ -6658,11 +6896,11 @@ const STOCK_PERF_PRESETS = {
               >
                 <i class="fa-solid fa-xmark text-xs"></i>
               </button>
-            ` : ''}
+            ` : scoreBadgeHtml}
           </div>
 
           <!-- 3 Core Metrics: 現價 / 模型參考價 / 分析師目標價 -->
-          <div class="space-y-1.5 mt-1">
+          <div class="space-y-1 mt-0.5">
             <!-- 1. 現價 -->
             <div class="bg-slate-950/75 rounded-lg px-1.5 sm:px-2 py-1 border border-slate-800/80 flex items-baseline justify-between gap-1">
               <span class="text-[10px] text-slate-400 shrink-0">現價</span>
@@ -6673,8 +6911,8 @@ const STOCK_PERF_PRESETS = {
             </div>
 
             <!-- 2. 模型參考價 -->
-            <div class="bg-emerald-950/25 rounded-lg px-1.5 sm:px-2 py-1 border border-emerald-500/20 flex items-baseline justify-between gap-1">
-              <span class="text-[10px] text-emerald-300/90 shrink-0"><span class="sm:hidden">模型</span><span class="hidden sm:inline">模型參考</span></span>
+            <div class="${fvBoxCls} rounded-lg px-1.5 sm:px-2 py-1 border flex items-baseline justify-between gap-1" ${valWarnMsg ? `title="${valWarnMsg.replace(/"/g, '&quot;')}"` : ''}>
+              <span class="text-[10px] ${fvLblCls} shrink-0 whitespace-nowrap">${fvLblHtml}</span>
               <div class="text-right min-w-0 truncate">
                 <span class="font-mono font-bold text-[11px] sm:text-xs text-emerald-200">${s.fairValue > 0 ? formatNumber(s.fairValue) : '—'}</span>
                 ${proUp !== null ? `<span class="text-[9px] font-mono font-semibold ml-0.5 ${proUp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${proUp >= 0 ? '+' : ''}${proUp.toFixed(0)}%</span>` : ''}
@@ -6684,7 +6922,7 @@ const STOCK_PERF_PRESETS = {
             <!-- 3. 分析師目標價 -->
             ${(() => {
               const rEntry = (typeof analystRatingsStockMap !== 'undefined' && analystRatingsStockMap[s.code]) || null;
-              const fEntry = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[s.code]) || null;
+              const fEntry = fEntryTop;
               const latestMsg = s.analystRatingsAlert || (rEntry && rEntry.latestAlert) || '';
               const dispMsg = s.analystAlert || (fEntry && fEntry.analystAlert) || '';
               let alertType = s.analystRatingsAlertType || (rEntry && rEntry.latestAlertType) || '';
@@ -7358,6 +7596,85 @@ const STOCK_PERF_PRESETS = {
 
           </div>
 
+          <!-- 2.5 ACTIONABLE MULTI-FACTOR HEALTH CHECK (價值 × 趨勢 × 修正籌碼 × 品質) -->
+          ${(() => {
+            const act = computeActionScore(stock);
+            if (!act) return '';
+            const tRec = (typeof technicalsStockMap !== 'undefined' && technicalsStockMap[stock.code]) || null;
+            const tr = (tRec && tRec.trend) || {};
+            const wk = tRec && tRec.weekly ? tRec.weekly : null;
+            const fRec = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[stock.code]) || {};
+            const valAlert = stock.valuationAlert || fRec.valuationAlert || '';
+            const scoreCls = act.isKnife
+              ? 'text-rose-300 bg-rose-500/20 border-rose-500/45'
+              : (act.total >= 72
+                  ? 'text-violet-200 bg-violet-500/25 border-violet-400/50'
+                  : (act.total >= 55 ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/35' : 'text-amber-200 bg-amber-500/15 border-amber-500/35'));
+            const inst = act.inst5d;
+            const instTxt = inst
+              ? `${inst.label}（外資 ${inst.foreignLots >= 0 ? '+' : ''}${inst.foreignLots.toLocaleString()}・投信 ${inst.trustLots >= 0 ? '+' : ''}${inst.trustLots.toLocaleString()} 張｜${inst.buyDays}/${inst.days}日買超）`
+              : '尚無 5 日法人資料';
+            const instCls = !inst ? 'text-slate-400' : (inst.label.includes('買') ? 'text-emerald-300' : (inst.label.includes('賣') ? 'text-rose-300' : 'text-slate-300'));
+            const epsTxt = act.epsRev
+              ? `${act.epsRev.label}（30日上修 ${act.epsRev.up30d} / 下修 ${act.epsRev.down30d}）`
+              : '尚無盈餘修正資料';
+            const epsCls = !act.epsRev ? 'text-slate-400' : (act.epsRev.direction === 'up' ? 'text-emerald-300' : (act.epsRev.direction === 'down' ? 'text-rose-300' : 'text-slate-300'));
+            const maTxt = (typeof tr.ma20 === 'number' && typeof tr.ma60 === 'number')
+              ? `20MA ${formatNumber(tr.ma20)} (${act.aboveMa20 ? '站上' : '跌破'})・60MA ${formatNumber(tr.ma60)} (${act.aboveMa60 ? '站上' : '跌破'}${typeof tr.ma60Slope === 'number' ? `, 斜率 ${tr.ma60Slope >= 0 ? '+' : ''}${tr.ma60Slope.toFixed(1)}%` : ''})`
+              : '—';
+            const kdTxt = tRec
+              ? `日KD ${tRec.k}/${tRec.d} (${tRec.k > tRec.d ? '多' : '空'})${wk ? `・週KD ${wk.k}/${wk.d} (${wk.k > wk.d ? '多' : '空'})` : ''}`
+              : '—';
+            return `
+              <div class="bg-slate-900/85 border ${act.isKnife ? 'border-rose-500/45' : 'border-violet-500/30'} rounded-xl p-3.5 sm:p-4 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-bold text-violet-200">🚀 實戰多因子體檢</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-full border ${act.isKnife ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 font-semibold' : 'bg-slate-800 border-slate-700 text-slate-300'}">${act.trendLabel}</span>
+                    ${act.rs3m !== null ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded-full ${act.rs3m >= 0 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/10 text-rose-300 border border-rose-500/30'}">3M相對強度 ${act.rs3m >= 0 ? '+' : ''}${act.rs3m.toFixed(1)}%</span>` : ''}
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-lg border text-xs sm:text-sm font-mono font-bold ${scoreCls}">
+                    綜合評分 ${act.total} / 100
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                  <div class="bg-slate-950/70 rounded-lg p-2 border border-slate-800">
+                    <div class="flex justify-between text-slate-400"><span>估值安全</span><span class="font-mono text-emerald-300 font-bold">${act.val}/35</span></div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${Math.round(act.val/35*100)}%"></div></div>
+                  </div>
+                  <div class="bg-slate-950/70 rounded-lg p-2 border border-slate-800">
+                    <div class="flex justify-between text-slate-400"><span>趨勢止跌</span><span class="font-mono text-violet-300 font-bold">${act.trend}/40</span></div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden"><div class="h-full bg-violet-400" style="width:${Math.round(act.trend/40*100)}%"></div></div>
+                  </div>
+                  <div class="bg-slate-950/70 rounded-lg p-2 border border-slate-800">
+                    <div class="flex justify-between text-slate-400"><span>修正與籌碼</span><span class="font-mono text-cyan-300 font-bold">${act.revFlow}/15</span></div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden"><div class="h-full bg-cyan-400" style="width:${Math.round(act.revFlow/15*100)}%"></div></div>
+                  </div>
+                  <div class="bg-slate-950/70 rounded-lg p-2 border border-slate-800">
+                    <div class="flex justify-between text-slate-400"><span>會計品質</span><span class="font-mono text-amber-300 font-bold">${act.qual}/10</span></div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden"><div class="h-full bg-amber-400" style="width:${Math.round(act.qual/10*100)}%"></div></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] bg-slate-950/50 rounded-lg p-2.5 border border-slate-800/80">
+                  <div><span class="text-slate-400">KD 動能：</span><span class="font-mono text-slate-200">${kdTxt}</span></div>
+                  <div><span class="text-slate-400">均線結構：</span><span class="font-mono text-slate-200">${maTxt}</span></div>
+                  <div><span class="text-slate-400">EPS 修正：</span><span class="font-mono font-semibold ${epsCls}">${epsTxt}</span></div>
+                  <div><span class="text-slate-400">5日籌碼：</span><span class="font-mono font-semibold ${instCls}">${instTxt}</span></div>
+                  ${act.recencyTarget ? `<div class="sm:col-span-2"><span class="text-slate-400">外資時間加權目標價 (45日半衰期)：</span><span class="font-mono font-semibold ${act.staleConsensusPct !== null && act.staleConsensusPct <= -15 ? 'text-rose-300' : 'text-cyan-200'}">${cur}${formatNumber(act.recencyTarget)}${act.staleConsensusPct !== null ? `（較總共識 ${act.staleConsensusPct >= 0 ? '+' : ''}${act.staleConsensusPct.toFixed(1)}%）` : ''}</span></div>` : ''}
+                </div>
+
+                ${(valAlert || act.isKnife) ? `
+                  <div class="rounded-lg px-2.5 py-2 bg-rose-500/10 border border-rose-500/35 text-[11px] text-rose-200 space-y-1">
+                    ${act.isKnife ? '<div>⚠️ <strong>接刀警戒</strong>：近 1 季顯著回檔且目前週線 KD 偏空、股價位於月線 (20MA) 下方，建議待止跌轉強或週線黃金交叉後再分批評估。</div>' : ''}
+                    ${valAlert ? `<div>⚠️ <strong>估值模型提醒</strong>：${valAlert}</div>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          })()}
+
           <!-- 3. VISUAL VALUATION RULER (現價 vs 公允價 vs 分析師預估價) -->
           <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 sm:p-4 overflow-hidden">
             <div class="flex items-center justify-between flex-wrap gap-1.5 text-xs text-slate-300 mb-3">
@@ -7825,7 +8142,7 @@ const STOCK_PERF_PRESETS = {
     /*************************************************************************
      * 7.1 LEADERBOARD CONTROLLER & PAGINATION ENGINE (10/page, max 10 pages)
      *************************************************************************/
-    let lbMode = 'fairValue'; // 'fairValue' | 'analyst' | 'marketCap'
+    let lbMode = 'composite'; // 'composite' | 'fairValue' | 'analyst' | 'marketCap'
     let lbPage = 1;
     let lbPageSize = 10;
     const LB_MAX_PAGES = 10;
@@ -7882,28 +8199,36 @@ const STOCK_PERF_PRESETS = {
     function setLeaderboardMode(mode) {
       lbMode = mode;
       lbPage = 1;
-      
+
+      const btnComp = document.getElementById('btnLbComposite');
       const btnFair = document.getElementById('btnLbFairValue');
       const btnAnalyst = document.getElementById('btnLbAnalyst');
       const btnMarketCap = document.getElementById('btnLbMarketCap');
       const btnCommunity = document.getElementById('btnLbCommunity');
+      const banner = document.getElementById('lbCompositeBanner');
 
-      const activeFair = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm';
-      const activeAnalyst = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm';
-      const activeMarketCap = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 shadow-sm';
-      const activeCommunity = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm';
-      const inactiveBtn = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200';
+      const activeComp = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-violet-500/25 text-violet-200 border border-violet-500/45 shadow-sm';
+      const activeFair = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm';
+      const activeAnalyst = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm';
+      const activeMarketCap = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-purple-500/20 text-purple-300 border border-purple-500/30 shadow-sm';
+      const activeCommunity = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm';
+      const inactiveBtn = 'px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200';
 
+      if (btnComp) btnComp.className = mode === 'composite' ? activeComp : inactiveBtn;
       if (btnFair) btnFair.className = mode === 'fairValue' ? activeFair : inactiveBtn;
       if (btnAnalyst) btnAnalyst.className = mode === 'analyst' ? activeAnalyst : inactiveBtn;
       if (btnMarketCap) btnMarketCap.className = mode === 'marketCap' ? activeMarketCap : inactiveBtn;
       if (btnCommunity) btnCommunity.className = mode === 'community' ? activeCommunity : inactiveBtn;
+      if (banner) banner.classList.toggle('hidden', mode !== 'composite');
 
       // Update table headers according to mode
       const thVal = document.getElementById('lbThMetricVal');
       const thUpside = document.getElementById('lbThMetricUpside');
       if (thVal && thUpside) {
-        if (mode === 'fairValue') {
+        if (mode === 'composite') {
+          thVal.textContent = '實戰綜合評分';
+          thUpside.textContent = '模型折價空間';
+        } else if (mode === 'fairValue') {
           thVal.textContent = '學術模型參考價';
           thUpside.textContent = '模型折價空間';
         } else if (mode === 'analyst') {
@@ -7923,6 +8248,8 @@ const STOCK_PERF_PRESETS = {
 
     let showLbPerf = true;
     let lbFilterDiscountOnly = false;
+    let lbAntiKnife = true;
+    let lbSectorCap = true;
     let lbSortCol = 'default';
     let lbSortDirection = -1;
 
@@ -7933,6 +8260,44 @@ const STOCK_PERF_PRESETS = {
         btnText.textContent = showLbPerf
           ? '區間表現：開'
           : '區間表現：關';
+      }
+      renderLeaderboard();
+    }
+
+    function toggleLeaderboardAntiKnife() {
+      lbAntiKnife = !lbAntiKnife;
+      lbPage = 1;
+      const btn = document.getElementById('toggleLbAntiKnifeBtn');
+      const btnText = document.getElementById('toggleLbAntiKnifeBtnText');
+      if (btn && btnText) {
+        if (lbAntiKnife) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold';
+          btnText.textContent = '避接刀：開';
+          showToast('🛡️ 已開啟「避開接刀股」：濾除週線空頭且跌破月線重挫的下跌趨勢股', 'info');
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold';
+          btnText.textContent = '避接刀：關';
+          showToast('⚠️ 已關閉「避開接刀股」：將顯示包含空頭下跌中的高折價股', 'info');
+        }
+      }
+      renderLeaderboard();
+    }
+
+    function toggleLeaderboardSectorCap() {
+      lbSectorCap = !lbSectorCap;
+      lbPage = 1;
+      const btn = document.getElementById('toggleLbSectorCapBtn');
+      const btnText = document.getElementById('toggleLbSectorCapBtnText');
+      if (btn && btnText) {
+        if (lbSectorCap) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-violet-500/20 text-violet-200 border border-violet-500/40 hover:bg-violet-500/30 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold';
+          btnText.textContent = '產業分散 ≤2';
+          showToast('🧩 已啟用「產業分散」：每頁前 10 名同細分產業最多入選 2 檔', 'info');
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 shrink-0 text-[11px] font-semibold';
+          btnText.textContent = '產業分散：關';
+          showToast('📋 已關閉產業分散限制，依原始分數排序', 'info');
+        }
       }
       renderLeaderboard();
     }
@@ -7971,7 +8336,7 @@ const STOCK_PERF_PRESETS = {
         lbSortDirection = -1;
       }
       const mobSel = document.getElementById('lbMobileSortSelect');
-      if (mobSel) mobSel.value = ['default','upside','perf.d1','marketCap','price','pe','pb'].includes(lbSortCol) ? lbSortCol : 'default';
+      if (mobSel) mobSel.value = ['default','actionScore','upside','perf.d1','marketCap','price','pe','pb'].includes(lbSortCol) ? lbSortCol : 'default';
       renderLeaderboard();
     }
 
@@ -8054,6 +8419,41 @@ const STOCK_PERF_PRESETS = {
       return Array.from(map.values());
     }
 
+    function applyTieredSectorCap(list, maxPerIndustry = 2, tierSize = 10) {
+      // Bucketed diversity ordering: each 10-stock page has at most `maxPerIndustry` stocks per fine-grained industry
+      // without discarding valid stocks (overflow stocks move to subsequent pages).
+      const remaining = [...list];
+      const result = [];
+      while (remaining.length > 0) {
+        const tier = [];
+        const indCount = {};
+        const deferred = [];
+        for (const item of remaining) {
+          if (tier.length >= tierSize) {
+            deferred.push(item);
+            continue;
+          }
+          const fRec = (typeof fundamentalsStockMap !== 'undefined' && fundamentalsStockMap[item.code]) || {};
+          const ind = item.industry || fRec.industry || item.sector || fRec.sector || 'Other';
+          if ((indCount[ind] || 0) < maxPerIndustry) {
+            tier.push(item);
+            indCount[ind] = (indCount[ind] || 0) + 1;
+          } else {
+            deferred.push(item);
+          }
+        }
+        // If deferred items couldn't fill the tier due to concentration, fill remaining slots to prevent infinite loop
+        if (tier.length === 0) {
+          result.push(...deferred);
+          break;
+        }
+        result.push(...tier);
+        remaining.length = 0;
+        remaining.push(...deferred);
+      }
+      return result;
+    }
+
     function renderLeaderboard() {
       const grid = document.getElementById('leaderboardGrid');
       const paginationInfo = document.getElementById('leaderboardPaginationInfo');
@@ -8072,28 +8472,47 @@ const STOCK_PERF_PRESETS = {
         pool = pool.filter(s => top100Set.has(s.code));
       }
 
+      // Attach live multi-factor action score to every candidate
+      const enriched = pool.map(s => {
+        const act = computeActionScore(s);
+        const fvUp = calcUpside(s.fairValue, s.price);
+        const atUp = calcUpside(s.analystTarget, s.price);
+        return {
+          ...s,
+          _action: act,
+          actionScore: act ? act.total : -1,
+          fvUpside: fvUp !== null ? fvUp : -999,
+          atUpside: atUp !== null ? atUp : -999,
+        };
+      });
+
       let rankedList = [];
-      if (lbMode === 'analyst') {
-        rankedList = pool
-          .map(s => {
-            const upside = calcUpside(s.analystTarget, s.price);
-            return { ...s, activeUpside: upside !== null ? upside : -999, activeTarget: s.analystTarget, metricType: 'analyst' };
-          })
+      if (lbMode === 'composite') {
+        rankedList = enriched
+          .map(s => ({ ...s, activeUpside: s.fvUpside, activeTarget: s.fairValue, metricType: 'composite' }))
+          .sort((a, b) => (b.actionScore - a.actionScore) || (b.fvUpside - a.fvUpside));
+      } else if (lbMode === 'analyst') {
+        rankedList = enriched
+          .map(s => ({ ...s, activeUpside: s.atUpside, activeTarget: s.analystTarget, metricType: 'analyst' }))
           .sort((a, b) => b.activeUpside - a.activeUpside);
       } else if (lbMode === 'marketCap') {
-        rankedList = pool
-          .map(s => {
-            const upside = calcUpside(s.fairValue, s.price);
-            return { ...s, activeUpside: upside !== null ? upside : -999, activeTarget: s.fairValue, metricType: 'marketCap' };
-          })
+        rankedList = enriched
+          .map(s => ({ ...s, activeUpside: s.fvUpside, activeTarget: s.fairValue, metricType: 'marketCap' }))
           .sort((a, b) => (b.marketCapVal || 0) - (a.marketCapVal || 0));
       } else {
-        rankedList = pool
-          .map(s => {
-            const upside = calcUpside(s.fairValue, s.price);
-            return { ...s, activeUpside: upside !== null ? upside : -999, activeTarget: s.fairValue, metricType: 'fairValue' };
-          })
+        rankedList = enriched
+          .map(s => ({ ...s, activeUpside: s.fvUpside, activeTarget: s.fairValue, metricType: 'fairValue' }))
           .sort((a, b) => b.activeUpside - a.activeUpside);
+      }
+
+      let knivesFiltered = 0;
+      if (lbAntiKnife && lbMode !== 'marketCap') {
+        const before = rankedList.length;
+        const safeList = rankedList.filter(s => !(s._action && s._action.isKnife));
+        if (safeList.length > 0) {
+          knivesFiltered = before - safeList.length;
+          rankedList = safeList;
+        }
       }
 
       if (lbFilterDiscountOnly) {
@@ -8111,6 +8530,7 @@ const STOCK_PERF_PRESETS = {
 
       if (lbSortCol !== 'default') {
         filtered = [...filtered].sort((a, b) => {
+          if (lbSortCol === 'actionScore') return ((a.actionScore || 0) - (b.actionScore || 0)) * lbSortDirection;
           if (lbSortCol === 'marketCap') return ((a.marketCapVal || 0) - (b.marketCapVal || 0)) * lbSortDirection;
           if (lbSortCol === 'perf.d1') return ((getStockPerf(a).d1 ?? -999) - (getStockPerf(b).d1 ?? -999)) * lbSortDirection;
           if (lbSortCol === 'price') return ((a.price || 0) - (b.price || 0)) * lbSortDirection;
@@ -8118,6 +8538,10 @@ const STOCK_PERF_PRESETS = {
           if (lbSortCol === 'pe') return ((parseNum(a.pe) || 9999) - (parseNum(b.pe) || 9999)) * lbSortDirection;
           return 0;
         });
+      }
+
+      if (lbSectorCap && lbMode !== 'marketCap' && !lbSearchQuery && lbSortCol === 'default') {
+        filtered = applyTieredSectorCap(filtered, 2, 10);
       }
 
       // Strictly cap to Top 100 (10 per page x max 10 pages)
@@ -8148,9 +8572,11 @@ const STOCK_PERF_PRESETS = {
       }
 
       if (paginationInfo) {
+        const knifeNote = knivesFiltered > 0 ? `・已濾除 ${knivesFiltered} 檔接刀股` : '';
+        const capNote = (lbSectorCap && lbMode !== 'marketCap' && !lbSearchQuery && lbSortCol === 'default') ? '・產業分散≤2' : '';
         paginationInfo.textContent = totalCount === 0
           ? '無符合項目'
-          : `第 ${lbPage} / ${totalPages} 頁（第 ${startIndex + 1} - ${endIndex} 名，共 ${totalCount} 檔・每日模型）`;
+          : `第 ${lbPage} / ${totalPages} 頁（第 ${startIndex + 1} - ${endIndex} 名，共 ${totalCount} 檔${knifeNote}${capNote}）`;
       }
       if (paginationButtons) {
         paginationButtons.innerHTML = renderPaginationButtonsHtml(lbPage, totalPages, 'changeLeaderboardPage');
